@@ -1,11 +1,12 @@
 import CollectionShowcase, { type CollectionPiece } from '@/components/CollectionShowcase';
+import { useShopifyCollection } from '@/hooks/useShopifyCollection';
 
-const pieces: readonly CollectionPiece[] = [
+export const FALLBACK_CUORO_PIECES: readonly CollectionPiece[] = [
   {
     id: 'tabaquera',
     name: 'Tabaquera',
     description:
-      'Pieza integra en cuero nacional waxed 1.3mm\npuntadas en valor a la vista corte crudo\nbolsillos interiores.',
+      'Cuero nacional encerado. Hecho a mano.\nUna sola pieza, sin herrajes.\nUnidad seriada.',
     image: '/images/shopify-demo/accesorios/tabaquera-fondo-blanco.webp',
     width: 1326,
     height: 1187,
@@ -37,7 +38,8 @@ const pieces: readonly CollectionPiece[] = [
   {
     id: 'sleeve',
     name: 'Sleeve',
-    description: 'Pieza integra de 13" en cuero nacional waxed 1.3mm\npuntadas en valor a la vista corte y perfil pliegue pestaña.',
+    description:
+      'Cuero nacional encerado. Hecho a mano.\nUna sola pieza, bolsillo frontal y solapa.\nUnidad seriada.',
     image: '/images/shopify-demo/accesorios/sleev-fondo-blanco.webp',
     width: 1668,
     height: 943,
@@ -69,7 +71,8 @@ const pieces: readonly CollectionPiece[] = [
   {
     id: 'tarjetero',
     name: 'Tarjetero',
-    description: 'Pieza integra en cuero nacional waxed 1.3mm puntadas en valor a la vista corte crudo.',
+    description:
+      'Cuero nacional encerado. Hecho a mano.\nPerfil delgado, costura a la vista.\nUnidad seriada.',
     image: '/images/shopify-demo/accesorios/tarjetero-fondo-blanco.webp',
     width: 1290,
     height: 1219,
@@ -100,15 +103,20 @@ const pieces: readonly CollectionPiece[] = [
   },
 ];
 
-const AccessoriesCollection = () => (
-  <CollectionShowcase
-    collectionId="cuoro"
-    title="CUORO"
-    titleId="accessories-collection-title"
-    layoutPrefix="cuoro"
-    className="accessories-collection"
-    pieces={pieces}
-  />
-);
+const AccessoriesCollection = () => {
+  const { pieces, isLoading } = useShopifyCollection('cuoro', FALLBACK_CUORO_PIECES);
+
+  return (
+    <CollectionShowcase
+      collectionId="cuoro"
+      title="CUORO"
+      titleId="accessories-collection-title"
+      layoutPrefix="cuoro"
+      className="accessories-collection"
+      pieces={pieces}
+      isLoading={isLoading}
+    />
+  );
+};
 
 export default AccessoriesCollection;

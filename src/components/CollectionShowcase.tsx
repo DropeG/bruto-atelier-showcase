@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Loader2, Plus, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Loader2, Plus } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { catalogImageProps } from '@/lib/catalog-images';
 import {
@@ -13,6 +13,7 @@ import { Link } from 'react-router-dom';
 import { useShopify } from '@/contexts/ShopifyContext';
 import { useStageVerticalNav, type VerticalSlideDirection } from '@/hooks/use-stage-vertical-nav';
 import { MOCK_PRODUCTS } from '@/lib/shopify/mockData';
+import type { ShopifyProduct } from '@/types/shopify';
 import '@/styles/wachi-collection.css';
 import '@/styles/accessories-collection.css';
 
@@ -24,25 +25,35 @@ export interface CollectionPerspective {
   className?: string;
 }
 
+export interface CollectionSpec {
+  label: string;
+  value: string;
+}
+
 export interface CollectionColorOption {
   id: string;
   label: string;
   swatch: string;
   variantTitle?: string;
   description?: string;
+  specs?: readonly CollectionSpec[];
   perspectives: readonly CollectionPerspective[];
 }
 
 export interface CollectionPiece {
   id: string;
   name: string;
-  description: string;
+  description?: string;
+  specs?: readonly CollectionSpec[];
+  pricePrefix?: string;
+  priceNote?: string;
   image: string;
   width: number;
   height: number;
   price: string;
   perspectives: readonly CollectionPerspective[];
   colors?: readonly CollectionColorOption[];
+  shopifyProduct?: ShopifyProduct;
 }
 
 interface CollectionShowcaseProps {
@@ -54,6 +65,7 @@ interface CollectionShowcaseProps {
   className?: string;
   stageSizes?: string;
   pieces: readonly CollectionPiece[];
+  isLoading?: boolean;
 }
 
 const springTransition = {
@@ -112,13 +124,13 @@ const CollectionShowcase = ({
   className = '',
   stageSizes = DEFAULT_STAGE_SIZES,
   pieces,
+  isLoading = false,
 }: CollectionShowcaseProps) => {
   const { cart, isCartOpen, openCart, products, addToCart, isCartLoading } = useShopify();
   const mainRef = useRef<HTMLElement | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [slideDirection, setSlideDirection] = useState<VerticalSlideDirection>(0);
   const [perspectiveIndex, setPerspectiveIndex] = useState(0);
-  const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
   const [addStatus, setAddStatus] = useState<'idle' | 'adding' | 'added' | 'error'>('idle');
   const [bagPulseKey, setBagPulseKey] = useState(0);
@@ -129,13 +141,21 @@ const CollectionShowcase = ({
   const galleryUrl = new URLSearchParams(window.location.search).get('demoMode') === 'true' ? '/?demoMode=true' : '/';
 
   const registryConfig = COLLECTION_REGISTRY[collectionId];
-  const perspectiveSources = Array.from(
-    new Set(
-      pieces.flatMap((piece) => [
-        ...piece.perspectives.slice(1).map((perspective) => perspective.src),
-        ...(piece.colors?.flatMap((color) => color.perspectives.map((perspective) => perspective.src)) ?? []),
-      ]),
-    ),
+  const gridSources = useMemo(
+    () => (pieces.length > 0 ? pieces.map((piece) => piece.image) : []),
+    [pieces],
+  );
+  const perspectiveSources = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          pieces.flatMap((piece) => [
+            ...piece.perspectives.slice(1).map((perspective) => perspective.src),
+            ...(piece.colors?.flatMap((color) => color.perspectives.map((perspective) => perspective.src)) ?? []),
+          ]),
+        ),
+      ),
+    [pieces],
   );
 
   const activePiece = pieces.find((piece) => piece.id === selectedId) ?? null;
@@ -145,10 +165,15 @@ const CollectionShowcase = ({
     activePiece?.colors?.[0] ??
     null;
   const activePerspectives = activeColor ? activeColor.perspectives : (activePiece?.perspectives ?? []);
-  const activeDescription = activeColor?.description ?? activePiece?.description ?? '';
+  const activeDescription = activePiece?.shopifyProduct
+    ? (activePiece.description ?? '')
+    : (activeColor?.description ?? activePiece?.description ?? '');
+  const activeSpecs = activeColor?.specs ?? activePiece?.specs ?? null;
+  const hasSpecs = Boolean(activeSpecs?.length);
 
   const activeShopifyProduct = activePiece
-    ? products.find((product) => product.handle === activePiece.id) ??
+    ? activePiece.shopifyProduct ??
+      products.find((product) => product.handle === activePiece.id) ??
       MOCK_PRODUCTS.find((product) => product.handle === activePiece.id)
     : undefined;
   const activeVariant = (() => {
@@ -173,7 +198,7 @@ const CollectionShowcase = ({
   );
 
   const isGridReady = useCollectionGridReady({
-    gridSources: registryConfig.gridSources,
+    gridSources,
     gridSizes: registryConfig.gridSizes,
     perspectiveSources,
     perspectiveSizes: stageSizes,
@@ -215,7 +240,6 @@ const CollectionShowcase = ({
     mainRef.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' as ScrollBehavior });
     setSlideDirection(0);
     setPerspectiveIndex(0);
-    setIsColorPickerOpen(false);
     setSelectedColorId(target?.colors?.[0]?.id ?? null);
     setSelectedId(id);
   };
@@ -225,7 +249,6 @@ const CollectionShowcase = ({
     setAddStatus('idle');
     setSlideDirection(0);
     setPerspectiveIndex(0);
-    setIsColorPickerOpen(false);
     setSelectedColorId(null);
     setSelectedId(null);
   };
@@ -244,7 +267,6 @@ const CollectionShowcase = ({
     preloadNeighbourPieces(pieces, nextIndex, stageSizes);
     setSlideDirection(direction);
     setPerspectiveIndex(0);
-    setIsColorPickerOpen(false);
     setSelectedColorId(nextPiece.colors?.[0]?.id ?? null);
     setSelectedId(nextPiece.id);
   };
@@ -321,11 +343,7 @@ const CollectionShowcase = ({
     const total = activePerspectives.length;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        if (isColorPickerOpen) {
-          setIsColorPickerOpen(false);
-        } else {
-          handleClosePiece();
-        }
+        handleClosePiece();
       } else if (total > 1 && event.key === 'ArrowLeft') {
         setPerspectiveIndex((prev) => (prev - 1 + total) % total);
       } else if (total > 1 && event.key === 'ArrowRight') {
@@ -334,7 +352,7 @@ const CollectionShowcase = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePiece, activePerspectives.length, isCartOpen, isColorPickerOpen]);
+  }, [activePiece, activePerspectives.length, isCartOpen]);
 
   const isSinglePiece = pieces.length === 1;
   const pieceParity = pieces.length % 2 === 0 ? 'even' : 'odd';
@@ -443,9 +461,11 @@ const CollectionShowcase = ({
                 className={`wachi-collection__grid${isSinglePiece ? ' wachi-collection__grid--single' : ''}`}
                 data-piece-count={pieces.length}
                 data-piece-parity={pieceParity}
+                aria-busy={isLoading && pieces.length === 0 ? true : undefined}
               >
                 {pieces.map((piece) => {
                   const shopifyPiece =
+                    piece.shopifyProduct ??
                     products.find((product) => product.handle === piece.id) ??
                     MOCK_PRODUCTS.find((product) => product.handle === piece.id);
                   const displayTitle = shopifyPiece?.title || piece.name;
@@ -468,7 +488,10 @@ const CollectionShowcase = ({
                           className="wachi-collection__image"
                         >
                           <img
-                            {...catalogImageProps(piece.image, registryConfig.gridSizes)}
+                            {...catalogImageProps(piece.image, registryConfig.gridSizes, {
+                              width: piece.width,
+                              height: piece.height,
+                            })}
                             alt={displayTitle}
                             loading="eager"
                             decoding="sync"
@@ -490,7 +513,7 @@ const CollectionShowcase = ({
           ) : (
             <motion.section
               key={`${layoutPrefix}-stage`}
-              className="wachi-stage"
+              className={`wachi-stage${hasSpecs ? ' wachi-stage--with-specs' : ''}`}
               aria-label={`Vista detallada de ${activePiece.name}`}
               data-slide-direction={slideDirection}
               initial={{ opacity: 0 }}
@@ -536,8 +559,11 @@ const CollectionShowcase = ({
                         const isActive = idx === perspectiveIndex;
                         return (
                           <img
-                            key={perspective.src}
-                            {...catalogImageProps(perspective.src, stageSizes)}
+                            key={`${perspective.src}-${idx}`}
+                            {...catalogImageProps(perspective.src, stageSizes, {
+                              width: perspective.width,
+                              height: perspective.height,
+                            })}
                             alt={perspective.alt}
                             loading="eager"
                             decoding="sync"
@@ -579,7 +605,7 @@ const CollectionShowcase = ({
                   >
                     {activePerspectives.map((perspective, idx) => (
                       <button
-                        key={perspective.alt}
+                        key={`${perspective.src}-${idx}`}
                         type="button"
                         role="tab"
                         aria-selected={idx === perspectiveIndex}
@@ -597,29 +623,61 @@ const CollectionShowcase = ({
                     transition={springTransition}
                     className="wachi-stage__title"
                   >
-                    {hasColors && isColorPickerOpen ? 'SELECCIONAR COLOR' : activeDisplayTitle}
+                    {activeDisplayTitle}
                   </motion.h2>
-
-                  <AnimatePresence>
-                    {hasColors && isColorPickerOpen && (
-                      <motion.button
-                        key="close-colors"
-                        type="button"
-                        className="wachi-stage__close-sizes"
-                        onClick={() => setIsColorPickerOpen(false)}
-                        aria-label="Cerrar selector de color"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.16, ease: 'easeOut' }}
-                      >
-                        <X size={18} strokeWidth={1.6} />
-                      </motion.button>
-                    )}
-                  </AnimatePresence>
                 </div>
 
-                {!(hasColors && isColorPickerOpen) && (
+                {hasColors && activePiece.colors ? (
+                  <motion.div
+                    className="wachi-stage__colors wachi-stage__colors--inline"
+                    role="radiogroup"
+                    aria-label="Color"
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ delay: 0.1, duration: 0.18, ease: 'easeOut' }}
+                  >
+                    {activePiece.colors.map((color) => {
+                      const isSelected = activeColor?.id === color.id;
+                      return (
+                        <button
+                          key={color.id}
+                          type="button"
+                          role="radio"
+                          aria-checked={isSelected}
+                          aria-label={color.label}
+                          title={color.label}
+                          className={`wachi-stage__color-swatch${isSelected ? ' wachi-stage__color-swatch--selected' : ''}`}
+                          style={{ backgroundColor: color.swatch }}
+                          onClick={() => {
+                            setSelectedColorId(color.id);
+                            setPerspectiveIndex((prev) =>
+                              Math.min(prev, Math.max(0, color.perspectives.length - 1)),
+                            );
+                          }}
+                        />
+                      );
+                    })}
+                  </motion.div>
+                ) : null}
+
+                {hasSpecs && activeSpecs ? (
+                  <motion.dl
+                    className="wachi-stage__specs"
+                    aria-label={`Especificaciones de ${activeDisplayTitle}`}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ delay: 0.12, duration: 0.2 }}
+                  >
+                    {activeSpecs.map((spec) => (
+                      <div key={spec.label} className="wachi-stage__spec-row">
+                        <dt className="wachi-stage__spec-label">{spec.label}</dt>
+                        <dd className="wachi-stage__spec-value">{spec.value}</dd>
+                      </div>
+                    ))}
+                  </motion.dl>
+                ) : activeDescription ? (
                   <motion.p
                     className="wachi-stage__description"
                     initial={{ opacity: 0, y: 4 }}
@@ -629,54 +687,25 @@ const CollectionShowcase = ({
                   >
                     {activeDescription}
                   </motion.p>
-                )}
+                ) : null}
 
-                <motion.p
-                  className="wachi-stage__price"
+                <motion.div
+                  className={`wachi-stage__price-block${activePiece.priceNote ? ' wachi-stage__price-block--with-note' : ''}`}
                   initial={{ opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={{ delay: 0.14, duration: 0.2 }}
                 >
-                  {activeDisplayPrice}
-                </motion.p>
-
-                <AnimatePresence>
-                  {hasColors && isColorPickerOpen && activePiece.colors ? (
-                    <motion.div
-                      key="color-picker"
-                      className="wachi-stage__colors"
-                      role="radiogroup"
-                      aria-label="Seleccionar color"
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: -4 }}
-                      transition={{ duration: 0.18, ease: 'easeOut' }}
-                    >
-                      {activePiece.colors.map((color) => {
-                        const isSelected = activeColor?.id === color.id;
-                        return (
-                          <button
-                            key={color.id}
-                            type="button"
-                            role="radio"
-                            aria-checked={isSelected}
-                            aria-label={color.label}
-                            title={color.label}
-                            className={`wachi-stage__color-swatch${isSelected ? ' wachi-stage__color-swatch--selected' : ''}`}
-                            style={{ backgroundColor: color.swatch }}
-                            onClick={() => {
-                              setSelectedColorId(color.id);
-                              setPerspectiveIndex((prev) =>
-                                Math.min(prev, Math.max(0, color.perspectives.length - 1)),
-                              );
-                            }}
-                          />
-                        );
-                      })}
-                    </motion.div>
+                  <p className="wachi-stage__price">
+                    {activePiece.pricePrefix ? (
+                      <span className="wachi-stage__price-prefix">{activePiece.pricePrefix}</span>
+                    ) : null}
+                    <span className="wachi-stage__price-amount">{activeDisplayPrice}</span>
+                  </p>
+                  {activePiece.priceNote ? (
+                    <p className="wachi-stage__price-note">{activePiece.priceNote}</p>
                   ) : null}
-                </AnimatePresence>
+                </motion.div>
 
                 <div className="wachi-stage__add-wrap">
                   <motion.button
@@ -693,22 +722,12 @@ const CollectionShowcase = ({
                     aria-label={
                       addStatus === 'added'
                         ? `${activeDisplayTitle} agregado a la bolsa`
-                        : hasColors && !isColorPickerOpen
-                          ? `Seleccionar color de ${activeDisplayTitle}`
-                          : hasColors && isColorPickerOpen && activeColor
-                            ? `Agregar ${activeDisplayTitle} ${activeColor.label} a la bolsa`
-                            : `Agregar ${activeDisplayTitle}`
+                        : hasColors && activeColor
+                          ? `Agregar ${activeDisplayTitle} ${activeColor.label} a la bolsa`
+                          : `Agregar ${activeDisplayTitle}`
                     }
-                    disabled={
-                      hasColors && !isColorPickerOpen
-                        ? false
-                        : addStatus === 'adding' || isCartLoading || !activeVariantId
-                    }
+                    disabled={addStatus === 'adding' || isCartLoading || !activeVariantId}
                     onClick={() => {
-                      if (hasColors && !isColorPickerOpen) {
-                        setIsColorPickerOpen(true);
-                        return;
-                      }
                       void handleAddToCart();
                     }}
                     initial={{ opacity: 0, y: 4 }}

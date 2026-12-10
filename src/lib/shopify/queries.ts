@@ -62,7 +62,7 @@ const PRODUCT_FIELDS = `
       maxVariantPrice { ${MONEY_FIELDS} }
     }
     featuredImage { ${IMAGE_FIELDS} }
-    images(first: 10) { edges { node { ${IMAGE_FIELDS} } } }
+    images(first: 20) { edges { node { ${IMAGE_FIELDS} } } }
     options { id name values }
     variants(first: 50) {
       edges {
@@ -122,7 +122,7 @@ export const GET_COLLECTIONS_QUERY = `
 /** Uses the collection's merchant-defined/default ordering. */
 export const GET_COLLECTION_BY_HANDLE_QUERY = `
   ${PRODUCT_FIELDS}
-  query GetCollectionByHandle($handle: String!, $first: Int = 4) {
+  query GetCollectionByHandle($handle: String!, $first: Int = 24) {
     collection(handle: $handle) {
       id
       handle

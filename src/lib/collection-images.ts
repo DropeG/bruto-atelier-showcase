@@ -1,5 +1,10 @@
 import { useEffect, useState } from 'react';
 import { catalogImageProps } from '@/lib/catalog-images';
+import * as shopifyClient from '@/lib/shopify/client';
+import {
+  fetchShopifyCollectionProducts,
+  readCachedCollectionProducts,
+} from '@/lib/shopify/collectionStore';
 
 export type CollectionId = 'wachi' | 'cuoro' | 'cosmos';
 
@@ -107,9 +112,31 @@ export function preloadResponsiveSources(
   return Promise.all(sources.map((src) => preloadResponsiveImage(src, sizes, priority)));
 }
 
-export function preloadCollectionGrid(collectionId: CollectionId): Promise<void[]> {
+const DYNAMIC_SHOPIFY_COLLECTIONS = new Set<CollectionId>(['cuoro']);
+
+export async function preloadCollectionGrid(
+  collectionId: CollectionId,
+  options?: { isDemo?: boolean },
+): Promise<void[]> {
   const config = COLLECTION_REGISTRY[collectionId];
-  if (!config) return Promise.resolve([]);
+  if (!config) return [];
+
+  if (
+    DYNAMIC_SHOPIFY_COLLECTIONS.has(collectionId) &&
+    !options?.isDemo &&
+    shopifyClient.isShopifyConfigured()
+  ) {
+    const cached = readCachedCollectionProducts(collectionId);
+    const products = cached ?? (await fetchShopifyCollectionProducts(collectionId)).products;
+    const liveSources = products
+      .map((product) => product.images?.edges?.[0]?.node?.url ?? product.featuredImage?.url)
+      .filter((url): url is string => Boolean(url));
+
+    if (liveSources.length > 0) {
+      return preloadResponsiveSources(liveSources, config.gridSizes, 'high');
+    }
+  }
+
   return preloadResponsiveSources(config.gridSources, config.gridSizes, 'high');
 }
 
@@ -146,13 +173,24 @@ export function useCollectionGridReady({
   perspectiveSizes,
   maxWaitMs = 160,
 }: UseCollectionGridReadyOptions): boolean {
+  const gridSourcesKey = gridSources.join('|');
+  const perspectiveSourcesKey = perspectiveSources.join('|');
+
   const [isGridReady, setIsGridReady] = useState<boolean>(() =>
-    areImagesReady(gridSources, gridSizes),
+    gridSources.length === 0 ? true : areImagesReady(gridSources, gridSizes),
   );
 
   useEffect(() => {
-    if (isGridReady) return;
+    if (gridSources.length === 0) {
+      setIsGridReady(true);
+      return;
+    }
+    if (areImagesReady(gridSources, gridSizes)) {
+      setIsGridReady(true);
+      return;
+    }
     let cancelled = false;
+    setIsGridReady(false);
 
     const timer = window.setTimeout(() => {
       if (!cancelled) setIsGridReady(true);
@@ -169,7 +207,8 @@ export function useCollectionGridReady({
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [isGridReady, gridSources, gridSizes, maxWaitMs]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gridSourcesKey, gridSizes, maxWaitMs]);
 
   useEffect(() => {
     if (!isGridReady || perspectiveSources.length === 0) return;
@@ -195,7 +234,8 @@ export function useCollectionGridReady({
       void preloadResponsiveSources(perspectiveSources, perspectiveSizes, 'low');
     }, 120);
     return () => window.clearTimeout(timeoutId);
-  }, [isGridReady, perspectiveSources, perspectiveSizes]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isGridReady, perspectiveSourcesKey, perspectiveSizes]);
 
   return isGridReady;
 }

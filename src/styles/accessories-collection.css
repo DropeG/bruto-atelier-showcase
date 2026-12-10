@@ -8,6 +8,11 @@
   height: min(44vh, 460px);
 }
 
+.accessories-collection .wachi-stage__img {
+  object-fit: contain;
+  transform: translateY(0) scale(0.88);
+}
+
 .accessories-stage__img--tabaquera {
   transform: translateY(0) scale(0.84);
 }

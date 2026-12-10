@@ -38,9 +38,11 @@ const CatalogCollectionCard = ({ collection, isDemo, position, onNavigate }: Cat
   const isCuoro = collection.handle === 'cuoro';
   const isCosmos = collection.handle === 'cosmos';
   const image = collection.image;
-  const mobileImage = isWachi
-    ? catalogImageProps('/images/shopify-demo/coleccion/wachi-mobile-left.webp', '100vw')
-    : undefined;
+  const shopifyCoverUrl = !isDemo && image?.url ? image.url : undefined;
+  const mobileImage =
+    isWachi && !shopifyCoverUrl
+      ? catalogImageProps('/images/shopify-demo/coleccion/wachi-mobile-left.webp', '100vw')
+      : undefined;
   const localHeroFallback = isWachi
     ? '/images/shopify-demo/coleccion/wachi-hero-horizontal.png'
     : isCuoro
@@ -48,14 +50,16 @@ const CatalogCollectionCard = ({ collection, isDemo, position, onNavigate }: Cat
       : isCosmos
         ? '/images/shopify-demo/joyeria/cosmos-hero.webp'
         : undefined;
-  const imageUrl = localHeroFallback || image?.url;
-  const blurPlaceholder = isWachi
-    ? blurPlaceholders.wachiHero
-    : isCuoro
-      ? blurPlaceholders.cuoroHero
-      : isCosmos
-        ? blurPlaceholders.cosmosHero
-        : undefined;
+  const imageUrl = shopifyCoverUrl || localHeroFallback || image?.url;
+  const blurPlaceholder = shopifyCoverUrl
+    ? undefined
+    : isWachi
+      ? blurPlaceholders.wachiHero
+      : isCuoro
+        ? blurPlaceholders.cuoroHero
+        : isCosmos
+          ? blurPlaceholders.cosmosHero
+          : undefined;
   const actionLabel = 'Ver';
   const collectionId = collectionIdForHandle(collection.handle);
   const articleRef = useRef<HTMLElement>(null);
@@ -66,7 +70,7 @@ const CatalogCollectionCard = ({ collection, isDemo, position, onNavigate }: Cat
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          void preloadCollectionGrid(collectionId);
+          void preloadCollectionGrid(collectionId, { isDemo });
           observer.disconnect();
         }
       },
@@ -74,11 +78,11 @@ const CatalogCollectionCard = ({ collection, isDemo, position, onNavigate }: Cat
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [collectionId]);
+  }, [collectionId, isDemo]);
 
   const handleIntentPreload = () => {
     if (collectionId) {
-      void preloadCollectionGrid(collectionId);
+      void preloadCollectionGrid(collectionId, { isDemo });
     }
   };
 
@@ -115,7 +119,11 @@ const CatalogCollectionCard = ({ collection, isDemo, position, onNavigate }: Cat
                 <source media="(max-width: 600px)" srcSet={mobileImage.srcSet || mobileImage.src} sizes="100vw" />
               )}
               <img
-                {...catalogImageProps(imageUrl, position === 'hero' ? '(max-width: 850px) 100vw, 60vw' : '(max-width: 850px) 100vw, 50vw')}
+                {...catalogImageProps(
+                  imageUrl,
+                  position === 'hero' ? '(max-width: 850px) 100vw, 60vw' : '(max-width: 850px) 100vw, 50vw',
+                  shopifyCoverUrl ? { width: image?.width, height: image?.height } : undefined,
+                )}
                 alt={image?.altText || collection.title}
                 loading="eager"
                 decoding="sync"
