@@ -133,7 +133,6 @@ export const MOCK_PRODUCTS: ShopifyProduct[] = [
     images: [
       { url: '/images/shopify-demo/coleccion/mesa-fondo-blanco.png', alt: 'Mesa de madera clara de la colección, aislada sobre fondo blanco', width: 1187, height: 1325 },
     ],
-    galleryImage: { url: '/images/colección/coleccion4.webp', alt: 'Mesa de madera clara de la colección en un interior', width: 1228, height: 1371 },
   }),
   createDemoProduct({
     key: 'fundas-de-cuero',
