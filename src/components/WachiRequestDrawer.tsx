@@ -7,7 +7,7 @@ export interface WachiRequestPiece {
   name: string;
   description: string;
   image: string;
-  kind: 'ensemble' | 'table' | 'chair' | 'bench';
+  kind: 'ensemble' | 'table' | 'chair' | 'bench' | 'ring';
   price: string;
   priceAmount?: number;
   sizes?: readonly string[];
@@ -22,7 +22,18 @@ export interface WachiRequestLineItem {
   quantity: number;
 }
 
-interface WachiRequestDrawerProps {
+export interface RequestDrawerConfig {
+  collectionName?: string;
+  optionLabel?: string;
+  optionAttributeLabel?: string;
+  defaultMaterial?: string;
+  materialAttributeLabel?: string;
+  commentsLabel?: string;
+  commentsPlaceholder?: string;
+  confirmationCopyDetail?: string;
+}
+
+interface WachiRequestDrawerProps extends RequestDrawerConfig {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   piece: WachiRequestPiece | null;
@@ -76,6 +87,14 @@ const WachiRequestDrawer = ({
   items,
   onUpdateItemQuantity,
   onClearItems,
+  collectionName = 'WACHI',
+  optionLabel = 'MEDIDA',
+  optionAttributeLabel = 'Medida seleccionada',
+  defaultMaterial = 'LENGA MACIZA',
+  materialAttributeLabel = 'Lenga maciza',
+  commentsLabel = 'COMENTARIOS / MEDIDAS EXACTAS (OPCIONAL)',
+  commentsPlaceholder = 'MEDIDAS EXACTAS DESEADAS O COMENTARIOS...',
+  confirmationCopyDetail = 'medidas, despacho',
 }: WachiRequestDrawerProps) => {
   const [customerEmail, setCustomerEmail] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
@@ -168,6 +187,9 @@ const WachiRequestDrawer = ({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          collectionName,
+          materialLabel: materialAttributeLabel,
+          optionLabel: optionAttributeLabel,
           items: snapshotItems.map((item) => ({
             pieceName: item.piece.name,
             pieceKind: item.piece.kind,
@@ -220,7 +242,7 @@ const WachiRequestDrawer = ({
 
   if (confirmation) {
     return (
-      <section className="wachi-checkout" aria-label="Confirmación de solicitud WACHI">
+      <section className="wachi-checkout" aria-label={`Confirmación de solicitud ${collectionName}`}>
         <div className="wachi-checkout__confirmation">
           <div className="wachi-checkout__confirmation-badge">
             <Check size={18} strokeWidth={1.5} />
@@ -231,14 +253,14 @@ const WachiRequestDrawer = ({
           <h2 className="wachi-checkout__confirmation-title">Solicitud recibida</h2>
           <p className="wachi-checkout__confirmation-copy">
             Hemos registrado tus datos y las piezas seleccionadas. Nuestro equipo te contactará a{' '}
-            <strong>{confirmation.customerEmail}</strong> para coordinar medidas, despacho y gestionar el pago.
+            <strong>{confirmation.customerEmail}</strong> para coordinar {confirmationCopyDetail} y gestionar el pago.
           </p>
 
           <div className="wachi-checkout__confirmation-summary">
             {confirmation.items.map((item) => (
               <div key={item.key} className="wachi-checkout__confirmation-row">
                 <span>
-                  {item.quantity}x WACHI — {item.piece.name}
+                  {item.quantity}x {collectionName} — {item.piece.name}
                   {item.selectedSize ? ` (${item.selectedSize})` : ''}
                 </span>
                 <span>
@@ -257,7 +279,7 @@ const WachiRequestDrawer = ({
             onClick={() => onOpenChange(false)}
             className="wachi-checkout__submit"
           >
-            VOLVER A WACHI
+            VOLVER A {collectionName}
           </button>
         </div>
       </section>
@@ -265,7 +287,7 @@ const WachiRequestDrawer = ({
   }
 
   return (
-    <section className="wachi-checkout" aria-label="Solicitud de compra WACHI">
+    <section className="wachi-checkout" aria-label={`Solicitud de compra ${collectionName}`}>
       <div className="wachi-checkout__grid">
         <form onSubmit={handleSubmit} noValidate className="wachi-checkout__form">
           {errorMessage && (
@@ -351,7 +373,7 @@ const WachiRequestDrawer = ({
 
             <div className="wachi-checkout__field wachi-checkout__field--desktop-only">
               <label htmlFor="wachi-checkout-comments" className="wachi-checkout__label">
-                COMENTARIOS / MEDIDAS EXACTAS (OPCIONAL)
+                {commentsLabel}
               </label>
               <textarea
                 id="wachi-checkout-comments"
@@ -360,7 +382,7 @@ const WachiRequestDrawer = ({
                 value={comments}
                 onChange={(event) => setComments(event.target.value)}
                 disabled={isSubmitting}
-                placeholder="MEDIDAS EXACTAS DESEADAS O COMENTARIOS..."
+                placeholder={commentsPlaceholder}
                 className="wachi-checkout__textarea"
               />
             </div>
@@ -390,14 +412,14 @@ const WachiRequestDrawer = ({
 
                   <div className="wachi-checkout__item-details">
                     <div className="wachi-checkout__item-line">
-                      <span>WACHI — {item.piece.name.toUpperCase()}</span>
+                      <span>{collectionName} — {item.piece.name.toUpperCase()}</span>
                       <span>{formatClpCurrency(lineTotal)}</span>
                     </div>
 
                     <div className="wachi-checkout__item-line">
-                      <span>{item.selectedSize ? 'MEDIDA' : 'MATERIAL'}</span>
+                      <span>{item.selectedSize ? optionLabel : 'MATERIAL'}</span>
                       <span className="wachi-checkout__item-meta-value">
-                        {item.selectedSize ? item.selectedSize.toUpperCase() : 'LENGA MACIZA'}
+                        {item.selectedSize ? item.selectedSize.toUpperCase() : defaultMaterial}
                       </span>
                     </div>
 

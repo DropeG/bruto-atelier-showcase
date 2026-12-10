@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 
-export type WachiPieceKind = 'ensemble' | 'table' | 'chair' | 'bench';
+export type WachiPieceKind = 'ensemble' | 'table' | 'chair' | 'bench' | 'ring';
 
 export interface WachiDraftOrderItemInput {
   pieceName: string;
@@ -11,6 +11,9 @@ export interface WachiDraftOrderItemInput {
 }
 
 export interface WachiDraftOrderPayload {
+  collectionName: string;
+  materialLabel: string;
+  optionLabel: string;
   items: Array<{
     pieceName: string;
     pieceKind: WachiPieceKind;
@@ -44,7 +47,7 @@ export interface WachiDraftOrderResult {
   error?: string;
 }
 
-const VALID_KINDS = new Set<WachiPieceKind>(['ensemble', 'table', 'chair', 'bench']);
+const VALID_KINDS = new Set<WachiPieceKind>(['ensemble', 'table', 'chair', 'bench', 'ring']);
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const DRAFT_ORDER_CREATE_MUTATION = `
@@ -93,10 +96,11 @@ function formatClp(amount: number): string {
 }
 
 function buildDraftOrderNote(payload: WachiDraftOrderPayload): string {
+  const collection = payload.collectionName || 'WACHI';
   const itemLines = payload.items.map((item) => {
     const sizeInfo = item.selectedSize ? ` (${item.selectedSize})` : '';
     const lineTotal = item.priceAmount * item.quantity;
-    return `- ${item.quantity}x WACHI — ${item.pieceName}${sizeInfo} · ${formatClp(lineTotal)}`;
+    return `- ${item.quantity}x ${collection} — ${item.pieceName}${sizeInfo} · ${formatClp(lineTotal)}`;
   });
 
   const addressParts = [
@@ -107,7 +111,7 @@ function buildDraftOrderNote(payload: WachiDraftOrderPayload): string {
   ].filter(Boolean);
 
   const lines = [
-    'Solicitud de Compra WACHI — Pedido Preliminar',
+    `Solicitud de Compra ${collection} — Pedido Preliminar`,
     ...itemLines,
     '',
     ...(payload.clientProfile ? [`Perfil: ${payload.clientProfile}`] : []),
@@ -213,9 +217,29 @@ export function validateWachiPayload(body: unknown): {
     return { valid: false, error: 'Ingresa tu nombre y apellido.' };
   }
 
+  const rawCollectionName =
+    typeof input.collectionName === 'string' && input.collectionName.trim()
+      ? input.collectionName.trim()
+      : 'WACHI';
+  const rawMaterialLabel =
+    typeof input.materialLabel === 'string' && input.materialLabel.trim()
+      ? input.materialLabel.trim()
+      : rawCollectionName.toUpperCase() === 'COSMOS'
+        ? 'Ag 950 · cepillado'
+        : 'Lenga maciza';
+  const rawOptionLabel =
+    typeof input.optionLabel === 'string' && input.optionLabel.trim()
+      ? input.optionLabel.trim()
+      : rawCollectionName.toUpperCase() === 'COSMOS'
+        ? 'Color seleccionado'
+        : 'Medida seleccionada';
+
   return {
     valid: true,
     data: {
+      collectionName: rawCollectionName,
+      materialLabel: rawMaterialLabel,
+      optionLabel: rawOptionLabel,
       items: validatedItems,
       customerFirstName: firstName,
       customerLastName: lastName,
@@ -301,30 +325,36 @@ export async function createWachiDraftOrder(
     phone: payload.customerPhone,
   };
 
+  const collection = payload.collectionName || 'WACHI';
   const lineItems = payload.items.map((item) => {
     const customAttributes = [
-      { key: 'Colección', value: 'WACHI' },
-      { key: 'Material', value: 'Lenga maciza' },
+      { key: 'Colección', value: collection },
+      { key: 'Material', value: payload.materialLabel },
     ];
     if (item.selectedSize) {
-      customAttributes.push({ key: 'Medida seleccionada', value: item.selectedSize });
+      customAttributes.push({ key: payload.optionLabel, value: item.selectedSize });
     }
     if (payload.clientProfile) {
       customAttributes.push({ key: 'Perfil', value: payload.clientProfile });
     }
     return {
-      title: `WACHI — ${item.pieceName}`,
+      title: `${collection} — ${item.pieceName}`,
       quantity: item.quantity,
       originalUnitPrice: String(item.priceAmount),
       customAttributes,
     };
   });
 
+  const collectionTags =
+    collection.toUpperCase() === 'COSMOS'
+      ? ['COSMOS', 'Pedido Preliminar', 'Joyería a Medida']
+      : [collection, 'Pedido Preliminar', 'Lenga a Medida'];
+
   const baseInput: Record<string, unknown> = {
     email: payload.customerEmail,
     ...(e164Phone ? { phone: e164Phone } : {}),
     note: buildDraftOrderNote(payload),
-    tags: ['WACHI', 'Pedido Preliminar', 'Lenga a Medida'],
+    tags: collectionTags,
     shippingAddress: address,
     billingAddress: address,
     lineItems,
