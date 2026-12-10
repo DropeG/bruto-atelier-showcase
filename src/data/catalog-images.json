@@ -35,25 +35,25 @@
       }
     ]
   },
-  "/images/gallery/cabina-bosque-photo.webp": {
+  "/images/gallery/05-casita-arbol-detail.webp": {
     "width": 2505,
     "height": 3375,
     "variants": [
       {
         "width": 480,
-        "src": "/images/catalog-optimized/gallery-cabina-bosque-photo-480.avif"
+        "src": "/images/catalog-optimized/gallery-05-casita-arbol-detail-480.avif"
       },
       {
         "width": 800,
-        "src": "/images/catalog-optimized/gallery-cabina-bosque-photo-800.avif"
+        "src": "/images/catalog-optimized/gallery-05-casita-arbol-detail-800.avif"
       },
       {
         "width": 1200,
-        "src": "/images/catalog-optimized/gallery-cabina-bosque-photo-1200.avif"
+        "src": "/images/catalog-optimized/gallery-05-casita-arbol-detail-1200.avif"
       },
       {
         "width": 1600,
-        "src": "/images/catalog-optimized/gallery-cabina-bosque-photo-1600.avif"
+        "src": "/images/catalog-optimized/gallery-05-casita-arbol-detail-1600.avif"
       }
     ]
   },

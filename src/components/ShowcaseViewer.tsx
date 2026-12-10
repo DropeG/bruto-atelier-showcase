@@ -131,7 +131,7 @@ const ShowcaseViewer = ({ items, autoPlay = true, intervalTime = 5000 }: Showcas
             style={{
               minHeight: "100vh",
               filter: !showFront ? "none" : index === currentIndex
-                ? item.thumbnail === "/images/gallery/chilote.jpeg" ? "blur(0.35px)" : "blur(1px)"
+                ? item.thumbnail === "/images/gallery/10-cabina-bg.jpeg" ? "blur(0.35px)" : "blur(1px)"
                 : "blur(4px)",
               transition: "filter 0.6s ease-out"
             }}

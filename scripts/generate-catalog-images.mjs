@@ -9,7 +9,7 @@ await sharp('public/images/shopify-demo/coleccion/wachi-hero-horizontal.png')
 const sources = [
   'shopify-demo/coleccion/wachi-mobile-left.webp',
   'shopify-demo/accesorios-tarjetero.jpeg',
-  'gallery/cabina-bosque-photo.webp',
+  'gallery/05-casita-arbol-detail.webp',
   'next-season/vestuario.webp',
   'next-season/iluminacion.webp',
   'joyeria/joyeria4.webp',
@@ -25,7 +25,7 @@ for (const source of sources) {
   const metadata = await sharp(input).metadata();
   const widths = [...new Set([480, 800, 1200, 1600].map(width => Math.min(width, metadata.width)))];
   const variants = [];
-  const photographicDetail = source === 'gallery/cabina-bosque-photo.webp';
+  const photographicDetail = source === 'gallery/05-casita-arbol-detail.webp';
   for (const width of widths) {
     const name = source.replaceAll('/', '-').replace(/\.[^.]+$/, '') + `-${width}.${photographicDetail ? 'avif' : 'webp'}`;
     const resized = sharp(input).resize({ width, withoutEnlargement: true });

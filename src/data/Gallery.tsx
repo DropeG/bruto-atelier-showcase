@@ -21,8 +21,8 @@ export const galleryItems: GalleryItem[] = [
         id: 1, 
         discipline: "interiorismo",
         title: "bespoke",
-        thumbnail: "/images/gallery/colaZorro.webp",
-        detailImage: "/images/gallery/morar-01-detail1.webp",
+        thumbnail: "/images/gallery/01-cocina-bg.webp",
+        detailImage: "/images/gallery/01-cocina-detail.webp",
         subtitle: "Antojo de piedra, acero y madera."
     },
     {
@@ -30,8 +30,8 @@ export const galleryItems: GalleryItem[] = [
         discipline: "mobiliario",
         type: "series",
         title: "bespoke",
-        thumbnail: "/images/gallery/series-01-thumb.webp",
-        detailImage: "/images/gallery/series-01-bedroom.jpeg",
+        thumbnail: "/images/gallery/02-mueble-azul-bg.webp",
+        detailImage: "/images/gallery/02-mueble-azul-detail.jpeg",
         framePhoto: true,
         subtitle: "No hay problema alguno, lo ajustamos."
     },
@@ -40,24 +40,24 @@ export const galleryItems: GalleryItem[] = [
         discipline: "mobiliario",
         type: "coleccion",
         title: "WACHI",
-        thumbnail: "/images/gallery/colection-01-thumb.webp",
-        detailImage: "/images/gallery/colection-01-detail1.webp",
+        thumbnail: "/images/gallery/03-wachi-bg.webp",
+        detailImage: "/images/gallery/03-wachi-detail.webp",
         subtitle: "Nuestra colección en Lenga, la Patagonia nunca estuvo tan cerca."
     },
     {
         id: 4, 
         discipline: "independent",
         title: "bespoke",
-        thumbnail: "/images/gallery/morar-02-thumb.webp",
-        detailImage: "/images/gallery/morar-02-detail1.webp",
+        thumbnail: "/images/gallery/04-paisaje-bg.webp",
+        detailImage: "/images/gallery/04-paisaje-detail.webp",
         subtitle: "No es magia, lo hacemos aparecer."
     },
     {
         id: 5, 
         discipline: "arquitectura",
         title: "bespoke",
-        thumbnail: "/images/gallery/cabina-01-thumb.webp",
-        detailImage: "/images/gallery/cabina-bosque-photo.webp",
+        thumbnail: "/images/gallery/05-casita-arbol-bg.webp",
+        detailImage: "/images/gallery/05-casita-arbol-detail.webp",
         framePhoto: true,
         detailAlt: "Cabina elevada entre árboles, con tejuelas y estructura de madera",
         subtitle: "Mallas salmoneras despuntes de obra y tejuelas de un campanario caído, nuestra propuesta."
@@ -66,8 +66,8 @@ export const galleryItems: GalleryItem[] = [
         id: 6, 
         discipline: "interiorismo",
         title: "bespoke",
-        thumbnail: "/images/gallery/bano.jpeg",
-        detailImage: "/images/gallery/sombras1.webp",
+        thumbnail: "/images/gallery/06-morar-bg.jpeg",
+        detailImage: "/images/gallery/06-morar-detail.webp",
         subtitle: "No es casualidad que distintos materiales hablen un mismo idioma. Nos encanta la diplomacia."
     },
     {
@@ -75,8 +75,8 @@ export const galleryItems: GalleryItem[] = [
         discipline: "mobiliario",
         type: "piezas",
         title: "sabi",
-        thumbnail: "/images/gallery/colection-02-thumb.webp",
-        detailImage: "/images/gallery/colection-02-detail1.webp",
+        thumbnail: "/images/gallery/07-sabi-bg.webp",
+        detailImage: "/images/gallery/07-sabi-detail.webp",
         subtitle: "Únicos, así de simple."
     },
     {
@@ -84,8 +84,8 @@ export const galleryItems: GalleryItem[] = [
         discipline: "mobiliario",
         type: "piezas",
         title: "formo",
-        thumbnail: "/images/gallery/colection-03-thumb.webp",
-        detailImage: "/images/gallery/colection-03-detail1.webp",
+        thumbnail: "/images/gallery/08-formo-bg.webp",
+        detailImage: "/images/gallery/08-formo-detail.webp",
         subtitle: "La diferencia radica en los detalles."
     },
     {
@@ -93,17 +93,17 @@ export const galleryItems: GalleryItem[] = [
         discipline: "mobiliario",
         type: "series",
         title: "bespoke",
-        thumbnail: "/images/gallery/rojo.jpeg",
-        backgroundImage: "/images/gallery/series-02-background.webp",
-        detailImage: "/images/gallery/series-02-detail1.webp",
+        thumbnail: "/images/gallery/09-mueble-rojo-thumb.jpeg",
+        backgroundImage: "/images/gallery/09-mueble-rojo-bg.webp",
+        detailImage: "/images/gallery/09-mueble-rojo-detail.webp",
         subtitle: "¿Y tú, qué pondrás sobre la mesa?"
     },
     {
         id: 10, 
         discipline: "arquitectura",
         title: "bespoke",
-        thumbnail: "/images/gallery/chilote.jpeg",
-        detailImage: "/images/gallery/cabina-02-detail1.webp",
+        thumbnail: "/images/gallery/10-cabina-bg.jpeg",
+        detailImage: "/images/gallery/10-cabina-detail.webp",
         subtitle: "No te imaginas lo que hacemos posible en 1m²."
     }
 ];
