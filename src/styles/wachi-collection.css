@@ -467,6 +467,74 @@ body:has(.wachi-collection--piece-stage) {
   text-wrap: balance;
 }
 
+.wachi-stage--with-specs {
+  height: calc(100dvh - clamp(4.5rem, 9vh, 6rem));
+  justify-content: safe center;
+  padding-bottom: clamp(1.25rem, 4vh, 2.5rem);
+  overflow-y: auto;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+}
+
+.wachi-stage--with-specs .wachi-stage__media-slot {
+  width: min(72vw, 400px);
+  height: clamp(180px, 30vh, 290px);
+}
+
+.wachi-stage--with-specs .wachi-stage__title {
+  font-size: clamp(0.98rem, 1.2vw, 1.12rem);
+  letter-spacing: 0.03em;
+}
+
+.wachi-stage__specs {
+  width: min(86vw, 340px);
+  margin: 0.85rem 0 0;
+  padding: 0;
+  border-top: 1px solid #e9e7e3;
+}
+
+.wachi-stage__spec-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.44rem 0;
+  border-bottom: 1px solid #e9e7e3;
+}
+
+.wachi-stage__spec-label {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #938f89;
+  text-align: left;
+  flex-shrink: 0;
+}
+
+.wachi-stage__spec-value {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  color: #2c2b28;
+  text-align: right;
+}
+
+.wachi-stage__price-block {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 0.95rem;
+}
+
+.wachi-stage__price-block--with-note {
+  margin-top: 1.15rem;
+}
+
 .wachi-stage__price {
   margin: 0.95rem 0 0;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -474,6 +542,31 @@ body:has(.wachi-collection--piece-stage) {
   font-weight: 400;
   letter-spacing: 0.03em;
   color: #171715;
+}
+
+.wachi-stage__price-block .wachi-stage__price {
+  margin: 0;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+}
+
+.wachi-stage__price-prefix {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.62rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #938f89;
+}
+
+.wachi-stage__price-note {
+  margin: 0.28rem 0 0;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 0.74rem;
+  letter-spacing: 0.01em;
+  color: #938f89;
 }
 
 .wachi-stage__add-wrap {
@@ -636,6 +729,20 @@ body:has(.wachi-collection--piece-stage) {
   justify-content: center;
   gap: 1.15rem;
   margin-top: 1.05rem;
+}
+
+.wachi-stage__colors--inline {
+  gap: 0.85rem;
+  margin-top: 0.7rem;
+}
+
+.wachi-stage__colors--inline .wachi-stage__color-swatch {
+  width: 18px;
+  height: 18px;
+}
+
+.wachi-stage__colors--inline .wachi-stage__color-swatch--selected {
+  box-shadow: 0 0 0 2.5px #fff, 0 0 0 3.5px #171715;
 }
 
 .wachi-stage__color-swatch {
@@ -1209,6 +1316,10 @@ body:has(.wachi-collection--piece-stage) {
   .wachi-stage__media-slot {
     width: min(76vw, 400px);
     height: min(44vh, 360px);
+  }
+  .wachi-stage--with-specs .wachi-stage__media-slot {
+    width: min(74vw, 320px);
+    height: clamp(160px, 27dvh, 240px);
   }
   .wachi-stage__arrow--prev { left: 0; }
   .wachi-stage__arrow--next { right: 0; }

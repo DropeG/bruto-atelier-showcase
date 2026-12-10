@@ -139,4 +139,59 @@ describe('wachiPricing', () => {
     const merged = mergeWachiShopifyProducts(FALLBACK_PIECES, []);
     expect(merged).toEqual(FALLBACK_PIECES);
   });
+
+  it('hydrates Shopify order, photos, titles, multi-line descriptionHtml, and new pieces while omitting photo-less new products', () => {
+    const sillaLive: ShopifyProduct = {
+      ...makeShopifyProduct('silla-wachi', [
+        { id: 'v-silla', title: 'Default Title', amount: '295000.0', optionName: 'Title' },
+      ]),
+      title: 'Silla Lenga',
+      descriptionHtml: '<p>Lenga patagónica maciza.</p><p>Terminación aceite-cera.<br>Hecho a mano.</p>',
+      images: {
+        edges: [
+          { node: { url: 'https://cdn.shopify.com/s/files/1/files/silla-1.png?v=1', altText: 'Silla 1', width: 1400, height: 1400 } },
+          { node: { url: 'https://cdn.shopify.com/s/files/1/files/silla-2.png?v=1', altText: 'Silla 2', width: 1400, height: 1400 } },
+        ],
+      },
+    };
+
+    const newCredenza: ShopifyProduct = {
+      ...makeShopifyProduct('credenza-wachi', [
+        { id: 'v-c1', title: '180 cm', amount: '1850000.0' },
+        { id: 'v-c2', title: '220 cm', amount: '2150000.0' },
+      ]),
+      title: 'Credenza WACHI',
+      descriptionHtml: '<p>Lenga maciza.</p><p>A pedido.</p>',
+      images: {
+        edges: [
+          { node: { url: 'https://cdn.shopify.com/s/files/1/files/credenza-1.png?v=1', altText: 'Credenza', width: 1600, height: 1200 } },
+        ],
+      },
+    };
+
+    const draftNoPhotos: ShopifyProduct = makeShopifyProduct('borrador-wachi', [
+      { id: 'v-b1', title: 'Default Title', amount: '100000.0', optionName: 'Title' },
+    ]);
+
+    const merged = mergeWachiShopifyProducts(FALLBACK_PIECES, [
+      sillaLive,
+      newCredenza,
+      draftNoPhotos,
+    ]);
+
+    expect(merged).toHaveLength(2);
+    expect(merged[0].shopifyHandle).toBe('silla-wachi');
+    expect(merged[0].name).toBe('Silla Lenga');
+    expect(merged[0].description).toBe('Lenga patagónica maciza.\nTerminación aceite-cera.\nHecho a mano.');
+    expect(merged[0].image).toBe('https://cdn.shopify.com/s/files/1/files/silla-1.png?v=1');
+    expect(merged[0].perspectives).toHaveLength(2);
+    expect(merged[0].kind).toBe('chair');
+
+    expect(merged[1].shopifyHandle).toBe('credenza-wachi');
+    expect(merged[1].kind).toBe('credenza-wachi');
+    expect(merged[1].name).toBe('Credenza WACHI');
+    expect(merged[1].description).toBe('Lenga maciza.\nA pedido.');
+    expect(merged[1].price).toBe('Desde $1.850.000');
+    expect(merged[1].sizeOptions).toHaveLength(2);
+  });
 });

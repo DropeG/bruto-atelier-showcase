@@ -178,7 +178,7 @@ export const MOCK_PRODUCTS: ShopifyProduct[] = [
     description: 'Plata 950 cepillada con piedra mineral blanca y constelación de engastes a ras.',
     productType: 'Joyería',
     tags: ['Cosmos', 'Joyería', 'Plata'],
-    price: '240000',
+    price: '560000',
     optionName: 'Color',
     variants: [
       { title: 'Blanco' },

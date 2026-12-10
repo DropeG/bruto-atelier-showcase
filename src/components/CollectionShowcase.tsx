@@ -14,6 +14,12 @@ import { useShopify } from '@/contexts/ShopifyContext';
 import { useStageVerticalNav, type VerticalSlideDirection } from '@/hooks/use-stage-vertical-nav';
 import { MOCK_PRODUCTS } from '@/lib/shopify/mockData';
 import type { ShopifyProduct } from '@/types/shopify';
+import WachiRequestDrawer, {
+  parseClpAmount,
+  type RequestDrawerConfig,
+  type WachiRequestLineItem,
+  type WachiRequestPiece,
+} from '@/components/WachiRequestDrawer';
 import '@/styles/wachi-collection.css';
 import '@/styles/accessories-collection.css';
 
@@ -66,6 +72,8 @@ interface CollectionShowcaseProps {
   stageSizes?: string;
   pieces: readonly CollectionPiece[];
   isLoading?: boolean;
+  purchaseMode?: 'cart' | 'request';
+  requestConfig?: RequestDrawerConfig;
 }
 
 const springTransition = {
@@ -125,6 +133,8 @@ const CollectionShowcase = ({
   stageSizes = DEFAULT_STAGE_SIZES,
   pieces,
   isLoading = false,
+  purchaseMode = 'cart',
+  requestConfig,
 }: CollectionShowcaseProps) => {
   const { cart, isCartOpen, openCart, products, addToCart, isCartLoading } = useShopify();
   const mainRef = useRef<HTMLElement | null>(null);
@@ -132,6 +142,8 @@ const CollectionShowcase = ({
   const [slideDirection, setSlideDirection] = useState<VerticalSlideDirection>(0);
   const [perspectiveIndex, setPerspectiveIndex] = useState(0);
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
+  const [isRequestDrawerOpen, setIsRequestDrawerOpen] = useState(false);
+  const [requestItems, setRequestItems] = useState<WachiRequestLineItem[]>([]);
   const [addStatus, setAddStatus] = useState<'idle' | 'adding' | 'added' | 'error'>('idle');
   const [bagPulseKey, setBagPulseKey] = useState(0);
   const [liveAnnouncement, setLiveAnnouncement] = useState('');
@@ -249,8 +261,58 @@ const CollectionShowcase = ({
     setAddStatus('idle');
     setSlideDirection(0);
     setPerspectiveIndex(0);
+    setIsRequestDrawerOpen(false);
     setSelectedColorId(null);
     setSelectedId(null);
+  };
+
+  const handleAddPieceToRequest = () => {
+    if (!activePiece) return;
+    const optionValue = activeColor?.label ?? null;
+    const itemImage = activeColor?.perspectives[0]?.src ?? activePiece.image;
+    const unitPriceAmount = parseClpAmount(activeDisplayPrice);
+    const requestPiece: WachiRequestPiece = {
+      name: activeDisplayTitle,
+      description: activeDescription,
+      image: itemImage,
+      kind: 'ring',
+      price: activeDisplayPrice,
+      priceAmount: unitPriceAmount,
+    };
+    const key = `${activePiece.id}::${optionValue ?? 'default'}`;
+    setRequestItems((prev) => {
+      const existing = prev.find((item) => item.key === key);
+      if (existing) {
+        return prev.map((item) =>
+          item.key === key ? { ...item, quantity: item.quantity + 1 } : item,
+        );
+      }
+      return [
+        ...prev,
+        {
+          key,
+          piece: requestPiece,
+          selectedSize: optionValue,
+          unitPriceAmount,
+          quantity: 1,
+        },
+      ];
+    });
+    setIsRequestDrawerOpen(true);
+  };
+
+  const handleUpdateRequestItemQuantity = (key: string, delta: number) => {
+    setRequestItems((prev) => {
+      const next = prev
+        .map((item) =>
+          item.key === key ? { ...item, quantity: item.quantity + delta } : item,
+        )
+        .filter((item) => item.quantity > 0);
+      if (next.length === 0) {
+        setIsRequestDrawerOpen(false);
+      }
+      return next;
+    });
   };
 
   const handleVerticalNavigatePiece = (direction: -1 | 1) => {
@@ -272,7 +334,7 @@ const CollectionShowcase = ({
   };
 
   useStageVerticalNav({
-    enabled: Boolean(activePiece) && !isCartOpen,
+    enabled: Boolean(activePiece) && !isCartOpen && !isRequestDrawerOpen,
     itemCount: pieces.length,
     onNavigate: handleVerticalNavigatePiece,
   });
@@ -339,33 +401,48 @@ const CollectionShowcase = ({
   };
 
   useEffect(() => {
-    if (!activePiece || isCartOpen) return;
+    if ((!activePiece && !isRequestDrawerOpen) || isCartOpen) return;
     const total = activePerspectives.length;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        handleClosePiece();
-      } else if (total > 1 && event.key === 'ArrowLeft') {
+        if (isRequestDrawerOpen) {
+          setIsRequestDrawerOpen(false);
+        } else {
+          handleClosePiece();
+        }
+      } else if (!isRequestDrawerOpen && total > 1 && event.key === 'ArrowLeft') {
         setPerspectiveIndex((prev) => (prev - 1 + total) % total);
-      } else if (total > 1 && event.key === 'ArrowRight') {
+      } else if (!isRequestDrawerOpen && total > 1 && event.key === 'ArrowRight') {
         setPerspectiveIndex((prev) => (prev + 1) % total);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePiece, activePerspectives.length, isCartOpen]);
+  }, [activePiece, activePerspectives.length, isCartOpen, isRequestDrawerOpen]);
 
   const isSinglePiece = pieces.length === 1;
   const pieceParity = pieces.length % 2 === 0 ? 'even' : 'odd';
+  const showPieceOrCheckoutHeader = Boolean(activePiece || isRequestDrawerOpen);
+  const isPieceStageLocked = Boolean(activePiece) && !isRequestDrawerOpen;
 
   return (
     <main
       ref={mainRef}
       className={`wachi-collection ${className}${
-        activePiece ? ' wachi-collection--stage-active wachi-collection--piece-stage' : ''
-      }`}
+        showPieceOrCheckoutHeader ? ' wachi-collection--stage-active' : ''
+      }${isPieceStageLocked ? ' wachi-collection--piece-stage' : ''}`}
     >
       <header className="wachi-collection__header">
-        {activePiece ? (
+        {isRequestDrawerOpen ? (
+          <button
+            type="button"
+            className="wachi-collection__icon"
+            onClick={() => setIsRequestDrawerOpen(false)}
+            aria-label={`Volver a la pieza ${title}`}
+          >
+            <ChevronLeft size={22} strokeWidth={1.5} />
+          </button>
+        ) : activePiece ? (
           <button
             type="button"
             className="wachi-collection__icon"
@@ -394,53 +471,82 @@ const CollectionShowcase = ({
           onMouseEnter={handleIntentPreloadGallery}
           onFocus={handleIntentPreloadGallery}
           onTouchStart={handleIntentPreloadGallery}
-          className={`wachi-collection__wordmark${activePiece ? ' wachi-collection__wordmark--hidden' : ''}`}
-          tabIndex={activePiece ? -1 : undefined}
+          className={`wachi-collection__wordmark${showPieceOrCheckoutHeader ? ' wachi-collection__wordmark--hidden' : ''}`}
+          tabIndex={showPieceOrCheckoutHeader ? -1 : undefined}
         >
           BRUTO Atelier
         </Link>
 
-        <button
-          type="button"
-          className="wachi-collection__icon wachi-collection__bag"
-          onClick={openCart}
-          aria-label={`Abrir bolsa${cart?.totalQuantity ? `, ${cart.totalQuantity} piezas` : ''}`}
-        >
-          {bagPulseKey > 0 && !shouldReduceMotion ? (
-            <motion.div
-              key={`bag-pulse-${bagPulseKey}`}
-              className="wachi-collection__bag-pulse"
-              initial={{ scale: 0.7, opacity: 0.55 }}
-              animate={{ scale: 1.85, opacity: 0 }}
-              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              aria-hidden="true"
-            />
-          ) : null}
-          {cart?.totalQuantity ? (
-            <motion.span
-              key={`bag-count-${bagPulseKey}-${cart.totalQuantity}`}
-              className="wachi-collection__bag-count"
-              initial={bagPulseKey > 0 && !shouldReduceMotion ? { scale: 0.65, opacity: 0.6 } : false}
-              animate={bagPulseKey > 0 && !shouldReduceMotion ? { scale: [0.65, 1.38, 0.94, 1], opacity: 1 } : { scale: 1, opacity: 1 }}
-              transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
-            >
-              {cart.totalQuantity}
-            </motion.span>
-          ) : null}
-          <motion.div
-            key={`bag-icon-${bagPulseKey}`}
-            className="wachi-collection__bag-icon"
-            animate={bagPulseKey > 0 && !shouldReduceMotion ? { y: [0, -4, 0], scale: [1, 1.15, 1] } : undefined}
-            transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+        {!isRequestDrawerOpen && (
+          <button
+            type="button"
+            className="wachi-collection__icon wachi-collection__bag"
+            onClick={openCart}
+            aria-label={`Abrir bolsa${cart?.totalQuantity ? `, ${cart.totalQuantity} piezas` : ''}`}
           >
-            <img src="/bag.svg" alt="" aria-hidden="true" className="wachi-collection__bag-img" />
-          </motion.div>
-        </button>
+            {bagPulseKey > 0 && !shouldReduceMotion ? (
+              <motion.div
+                key={`bag-pulse-${bagPulseKey}`}
+                className="wachi-collection__bag-pulse"
+                initial={{ scale: 0.7, opacity: 0.55 }}
+                animate={{ scale: 1.85, opacity: 0 }}
+                transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+                aria-hidden="true"
+              />
+            ) : null}
+            {cart?.totalQuantity ? (
+              <motion.span
+                key={`bag-count-${bagPulseKey}-${cart.totalQuantity}`}
+                className="wachi-collection__bag-count"
+                initial={bagPulseKey > 0 && !shouldReduceMotion ? { scale: 0.65, opacity: 0.6 } : false}
+                animate={bagPulseKey > 0 && !shouldReduceMotion ? { scale: [0.65, 1.38, 0.94, 1], opacity: 1 } : { scale: 1, opacity: 1 }}
+                transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {cart.totalQuantity}
+              </motion.span>
+            ) : null}
+            <motion.div
+              key={`bag-icon-${bagPulseKey}`}
+              className="wachi-collection__bag-icon"
+              animate={bagPulseKey > 0 && !shouldReduceMotion ? { y: [0, -4, 0], scale: [1, 1.15, 1] } : undefined}
+              transition={{ duration: 0.42, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <img src="/bag.svg" alt="" aria-hidden="true" className="wachi-collection__bag-img" />
+            </motion.div>
+          </button>
+        )}
       </header>
 
       <LayoutGroup>
         <AnimatePresence mode="popLayout">
-          {!activePiece ? (
+          {isRequestDrawerOpen ? (
+            <motion.div
+              key={`${layoutPrefix}-checkout-stage`}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
+            >
+              <WachiRequestDrawer
+                open={isRequestDrawerOpen}
+                onOpenChange={setIsRequestDrawerOpen}
+                piece={null}
+                selectedSize={activeColor?.label ?? null}
+                onSelectSize={() => {}}
+                items={requestItems}
+                onUpdateItemQuantity={handleUpdateRequestItemQuantity}
+                onClearItems={() => setRequestItems([])}
+                collectionName={requestConfig?.collectionName ?? title}
+                optionLabel={requestConfig?.optionLabel}
+                optionAttributeLabel={requestConfig?.optionAttributeLabel}
+                defaultMaterial={requestConfig?.defaultMaterial}
+                materialAttributeLabel={requestConfig?.materialAttributeLabel}
+                commentsLabel={requestConfig?.commentsLabel}
+                commentsPlaceholder={requestConfig?.commentsPlaceholder}
+                confirmationCopyDetail={requestConfig?.confirmationCopyDetail}
+              />
+            </motion.div>
+          ) : !activePiece ? (
             <motion.section
               key={`${layoutPrefix}-grid`}
               className="wachi-collection__content"
@@ -720,14 +826,26 @@ const CollectionShowcase = ({
                             : ''
                     }`}
                     aria-label={
-                      addStatus === 'added'
-                        ? `${activeDisplayTitle} agregado a la bolsa`
-                        : hasColors && activeColor
-                          ? `Agregar ${activeDisplayTitle} ${activeColor.label} a la bolsa`
-                          : `Agregar ${activeDisplayTitle}`
+                      purchaseMode === 'request'
+                        ? hasColors && activeColor
+                          ? `Solicitar ${activeDisplayTitle} ${activeColor.label}`
+                          : `Solicitar ${activeDisplayTitle}`
+                        : addStatus === 'added'
+                          ? `${activeDisplayTitle} agregado a la bolsa`
+                          : hasColors && activeColor
+                            ? `Agregar ${activeDisplayTitle} ${activeColor.label} a la bolsa`
+                            : `Agregar ${activeDisplayTitle}`
                     }
-                    disabled={addStatus === 'adding' || isCartLoading || !activeVariantId}
+                    disabled={
+                      purchaseMode === 'request'
+                        ? false
+                        : addStatus === 'adding' || isCartLoading || !activeVariantId
+                    }
                     onClick={() => {
+                      if (purchaseMode === 'request') {
+                        handleAddPieceToRequest();
+                        return;
+                      }
                       void handleAddToCart();
                     }}
                     initial={{ opacity: 0, y: 4 }}

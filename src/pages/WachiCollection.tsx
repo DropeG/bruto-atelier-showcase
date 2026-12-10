@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { catalogImageProps } from '@/lib/catalog-images';
@@ -201,11 +201,7 @@ const stageSlideTransition = {
 } as const;
 
 const WACHI_GRID_SIZES = COLLECTION_REGISTRY.wachi.gridSizes;
-const WACHI_GRID_SOURCES = COLLECTION_REGISTRY.wachi.gridSources;
 const STAGE_IMAGE_SIZES = '(max-width: 850px) 84vw, 44vw';
-const WACHI_PERSPECTIVE_SOURCES = FALLBACK_WACHI_PIECES.flatMap((piece) =>
-  piece.perspectives.slice(1).map((perspective) => perspective.src),
-);
 
 function preloadPiecePerspectives(piece: WachiPiece) {
   void preloadResponsiveSources(
@@ -220,14 +216,14 @@ function preloadNeighbourPieces(pieces: readonly WachiPiece[], index: number) {
   const next = pieces[(index + 1) % pieces.length];
   const prev = pieces[(index - 1 + pieces.length) % pieces.length];
   if (next) preloadPiecePerspectives(next);
-  if (prev && prev.kind !== next?.kind) preloadPiecePerspectives(prev);
+  if (prev && prev.shopifyHandle !== next?.shopifyHandle) preloadPiecePerspectives(prev);
 }
 
 const WachiCollection = () => {
   const { cart, isCartOpen, openCart } = useShopify();
   const { pieces } = useWachiCollection(FALLBACK_WACHI_PIECES);
   const mainRef = useRef<HTMLElement | null>(null);
-  const [selectedKind, setSelectedKind] = useState<WachiPiece['kind'] | null>(null);
+  const [selectedHandle, setSelectedHandle] = useState<string | null>(null);
   const [slideDirection, setSlideDirection] = useState<VerticalSlideDirection>(0);
   const [perspectiveIndex, setPerspectiveIndex] = useState(0);
   const [isSizePickerOpen, setIsSizePickerOpen] = useState(false);
@@ -241,7 +237,7 @@ const WachiCollection = () => {
   const handleAddPieceToRequest = (piece: WachiPiece, sizeOption: WachiSizeOption | null) => {
     const sizeLabel = sizeOption?.label ?? null;
     const unitPriceAmount = sizeOption?.priceAmount ?? piece.priceAmount;
-    const key = `${piece.kind}::${sizeLabel ?? 'default'}`;
+    const key = `${piece.shopifyHandle}::${sizeLabel ?? 'default'}`;
     setRequestItems((prev) => {
       const existingIndex = prev.findIndex((item) => item.key === key);
       if (existingIndex === -1) {
@@ -285,12 +281,28 @@ const WachiCollection = () => {
     window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
   };
 
-  const activePiece = pieces.find((piece) => piece.kind === selectedKind) ?? null;
+  const gridSources = useMemo(
+    () => (pieces.length > 0 ? pieces.map((piece) => piece.image) : []),
+    [pieces],
+  );
+  const perspectiveSources = useMemo(
+    () =>
+      Array.from(
+        new Set(
+          pieces.flatMap((piece) =>
+            piece.perspectives.slice(1).map((perspective) => perspective.src),
+          ),
+        ),
+      ),
+    [pieces],
+  );
+
+  const activePiece = pieces.find((piece) => piece.shopifyHandle === selectedHandle) ?? null;
 
   const isGridReady = useCollectionGridReady({
-    gridSources: WACHI_GRID_SOURCES,
+    gridSources,
     gridSizes: WACHI_GRID_SIZES,
-    perspectiveSources: WACHI_PERSPECTIVE_SOURCES,
+    perspectiveSources,
     perspectiveSizes: STAGE_IMAGE_SIZES,
   });
 
@@ -303,8 +315,8 @@ const WachiCollection = () => {
     void preloadShoppableGalleryCovers('high');
   };
 
-  const handleOpenPiece = (kind: WachiPiece['kind']) => {
-    const targetIndex = pieces.findIndex((piece) => piece.kind === kind);
+  const handleOpenPiece = (handle: string) => {
+    const targetIndex = pieces.findIndex((piece) => piece.shopifyHandle === handle);
     const target = targetIndex !== -1 ? pieces[targetIndex] : undefined;
     if (target) {
       preloadPiecePerspectives(target);
@@ -316,7 +328,7 @@ const WachiCollection = () => {
     setIsSizePickerOpen(false);
     setSelectedSize(null);
     setIsRequestDrawerOpen(false);
-    setSelectedKind(kind);
+    setSelectedHandle(handle);
   };
 
   const handleClosePiece = () => {
@@ -325,12 +337,12 @@ const WachiCollection = () => {
     setIsSizePickerOpen(false);
     setSelectedSize(null);
     setIsRequestDrawerOpen(false);
-    setSelectedKind(null);
+    setSelectedHandle(null);
   };
 
   const handleVerticalNavigatePiece = (direction: -1 | 1) => {
-    if (!selectedKind || pieces.length <= 1) return;
-    const currentIndex = pieces.findIndex((piece) => piece.kind === selectedKind);
+    if (!selectedHandle || pieces.length <= 1) return;
+    const currentIndex = pieces.findIndex((piece) => piece.shopifyHandle === selectedHandle);
     if (currentIndex === -1) return;
     const nextIndex = (currentIndex + direction + pieces.length) % pieces.length;
     const nextPiece = pieces[nextIndex];
@@ -342,7 +354,7 @@ const WachiCollection = () => {
     setPerspectiveIndex(0);
     setIsSizePickerOpen(false);
     setSelectedSize(null);
-    setSelectedKind(nextPiece.kind);
+    setSelectedHandle(nextPiece.shopifyHandle);
   };
 
   useStageVerticalNav({
@@ -515,7 +527,7 @@ const WachiCollection = () => {
               <div className="wachi-collection__grid">
                 {pieces.map((piece) => (
                   <article
-                    key={piece.kind}
+                    key={piece.shopifyHandle}
                     className={`wachi-collection__piece wachi-collection__piece--${piece.kind} wachi-collection__piece--interactive`}
                   >
                     <button
@@ -523,16 +535,19 @@ const WachiCollection = () => {
                       className="wachi-collection__piece-trigger"
                       onMouseEnter={() => preloadPiecePerspectives(piece)}
                       onFocus={() => preloadPiecePerspectives(piece)}
-                      onClick={() => handleOpenPiece(piece.kind)}
+                      onClick={() => handleOpenPiece(piece.shopifyHandle)}
                       aria-label={`Ver ${piece.name}`}
                     >
                       <motion.div
-                        layoutId={`wachi-piece-image-${piece.kind}`}
+                        layoutId={`wachi-piece-image-${piece.shopifyHandle}`}
                         transition={yeezySpring}
                         className="wachi-collection__image"
                       >
                         <img
-                          {...catalogImageProps(piece.image, WACHI_GRID_SIZES)}
+                          {...catalogImageProps(piece.image, WACHI_GRID_SIZES, {
+                            width: piece.width,
+                            height: piece.height,
+                          })}
                           alt={piece.name}
                           loading="eager"
                           decoding="sync"
@@ -540,7 +555,7 @@ const WachiCollection = () => {
                         />
                       </motion.div>
                       <motion.h2
-                        layoutId={`wachi-piece-title-${piece.kind}`}
+                        layoutId={`wachi-piece-title-${piece.shopifyHandle}`}
                         transition={yeezySpring}
                       >
                         {piece.name}
@@ -562,18 +577,20 @@ const WachiCollection = () => {
               transition={{ duration: 0.2, ease: 'easeOut' }}
             >
               <div className="wachi-stage__viewport">
-                <motion.button
-                  type="button"
-                  className="wachi-stage__arrow wachi-stage__arrow--prev"
-                  onClick={handlePrevPerspective}
-                  aria-label="Perspectiva anterior"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ delay: 0.14, duration: 0.2 }}
-                >
-                  <ChevronLeft size={22} strokeWidth={1.6} />
-                </motion.button>
+                {activePiece.perspectives.length > 1 && (
+                  <motion.button
+                    type="button"
+                    className="wachi-stage__arrow wachi-stage__arrow--prev"
+                    onClick={handlePrevPerspective}
+                    aria-label="Perspectiva anterior"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ delay: 0.14, duration: 0.2 }}
+                  >
+                    <ChevronLeft size={22} strokeWidth={1.6} />
+                  </motion.button>
+                )}
 
                 <div
                   className={`wachi-stage__media-slot${
@@ -582,9 +599,9 @@ const WachiCollection = () => {
                 >
                   <AnimatePresence mode="popLayout" custom={slideDirection} initial={false}>
                     <motion.div
-                      key={activePiece.kind}
+                      key={activePiece.shopifyHandle}
                       layoutId={
-                        slideDirection === 0 ? `wachi-piece-image-${activePiece.kind}` : undefined
+                        slideDirection === 0 ? `wachi-piece-image-${activePiece.shopifyHandle}` : undefined
                       }
                       custom={slideDirection}
                       variants={mediaSlideVariants}
@@ -597,8 +614,11 @@ const WachiCollection = () => {
                         const isActive = idx === perspectiveIndex;
                         return (
                           <img
-                            key={perspective.src}
-                            {...catalogImageProps(perspective.src, STAGE_IMAGE_SIZES)}
+                            key={`${perspective.src}-${idx}`}
+                            {...catalogImageProps(perspective.src, STAGE_IMAGE_SIZES, {
+                              width: perspective.width,
+                              height: perspective.height,
+                            })}
                             alt={perspective.alt}
                             loading="eager"
                             decoding="sync"
@@ -611,46 +631,50 @@ const WachiCollection = () => {
                   </AnimatePresence>
                 </div>
 
-                <motion.button
-                  type="button"
-                  className="wachi-stage__arrow wachi-stage__arrow--next"
-                  onClick={handleNextPerspective}
-                  aria-label="Siguiente perspectiva"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ delay: 0.14, duration: 0.2 }}
-                >
-                  <ChevronRight size={22} strokeWidth={1.6} />
-                </motion.button>
+                {activePiece.perspectives.length > 1 && (
+                  <motion.button
+                    type="button"
+                    className="wachi-stage__arrow wachi-stage__arrow--next"
+                    onClick={handleNextPerspective}
+                    aria-label="Siguiente perspectiva"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ delay: 0.14, duration: 0.2 }}
+                  >
+                    <ChevronRight size={22} strokeWidth={1.6} />
+                  </motion.button>
+                )}
               </div>
 
               <div className="wachi-stage__info">
-                <motion.div
-                  className="wachi-stage__dots"
-                  role="tablist"
-                  aria-label="Perspectivas del producto"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ delay: 0.12, duration: 0.18 }}
-                >
-                  {activePiece.perspectives.map((perspective, idx) => (
-                    <button
-                      key={perspective.alt}
-                      type="button"
-                      role="tab"
-                      aria-selected={idx === perspectiveIndex}
-                      aria-label={`Perspectiva ${idx + 1}`}
-                      className={`wachi-stage__dot${idx === perspectiveIndex ? ' wachi-stage__dot--active' : ''}`}
-                      onClick={() => setPerspectiveIndex(idx)}
-                    />
-                  ))}
-                </motion.div>
+                {activePiece.perspectives.length > 1 && (
+                  <motion.div
+                    className="wachi-stage__dots"
+                    role="tablist"
+                    aria-label="Perspectivas del producto"
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ delay: 0.12, duration: 0.18 }}
+                  >
+                    {activePiece.perspectives.map((perspective, idx) => (
+                      <button
+                        key={`${perspective.src}-${idx}`}
+                        type="button"
+                        role="tab"
+                        aria-selected={idx === perspectiveIndex}
+                        aria-label={`Perspectiva ${idx + 1}`}
+                        className={`wachi-stage__dot${idx === perspectiveIndex ? ' wachi-stage__dot--active' : ''}`}
+                        onClick={() => setPerspectiveIndex(idx)}
+                      />
+                    ))}
+                  </motion.div>
+                )}
 
                 <div className="wachi-stage__title-row">
                   <motion.h2
-                    layoutId={slideDirection === 0 ? `wachi-piece-title-${activePiece.kind}` : undefined}
+                    layoutId={slideDirection === 0 ? `wachi-piece-title-${activePiece.shopifyHandle}` : undefined}
                     transition={yeezySpring}
                     className="wachi-stage__title"
                   >

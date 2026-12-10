@@ -1,14 +1,30 @@
-import CollectionShowcase, { type CollectionPiece } from '@/components/CollectionShowcase';
+import CollectionShowcase, { type CollectionPiece, type CollectionSpec } from '@/components/CollectionShowcase';
+import { useShopifyCollection } from '@/hooks/useShopifyCollection';
 
-const pieces: readonly CollectionPiece[] = [
+const buildCosmosRingSpecs = (piedra: string): readonly CollectionSpec[] => [
+  { label: 'METAL', value: 'Ag 950 · cepillado' },
+  { label: 'PIEDRA', value: piedra },
+  { label: 'DIAMANTES', value: '13 nat. · F–G / VS · 0,20 ct' },
+  { label: 'ENGASTE', value: 'A ras' },
+  { label: 'EDICIÓN', value: '10 pzs. numeradas' },
+  { label: 'ORIGEN', value: 'Hecho a mano · CL' },
+  { label: 'TALLA', value: 'A pedido' },
+];
+
+const whiteSpecs = buildCosmosRingSpecs('Mineral blanca · cabujón oval');
+const blackSpecs = buildCosmosRingSpecs('Mineral negra · cabujón oval');
+
+export const FALLBACK_COSMOS_PIECES: readonly CollectionPiece[] = [
   {
     id: 'anillo-cosmos',
     name: 'Anillo Cosmos',
-    description: 'Plata 950 cepillada con piedra mineral blanca y constelación de engastes a ras.',
+    specs: whiteSpecs,
     image: '/images/shopify-demo/joyeria/anillo-fondo-blanco.webp',
     width: 896,
     height: 896,
-    price: '$240.000',
+    price: '$560.000',
+    pricePrefix: 'DESDE',
+    priceNote: 'Valor final sujeto a definición bespoke',
     perspectives: [
       {
         src: '/images/shopify-demo/joyeria/anillo-fondo-blanco.webp',
@@ -38,7 +54,7 @@ const pieces: readonly CollectionPiece[] = [
         label: 'Blanco',
         swatch: '#ffffff',
         variantTitle: 'Blanco',
-        description: 'Plata 950 cepillada con piedra mineral blanca y constelación de engastes a ras.',
+        specs: whiteSpecs,
         perspectives: [
           {
             src: '/images/shopify-demo/joyeria/anillo-fondo-blanco.webp',
@@ -68,7 +84,7 @@ const pieces: readonly CollectionPiece[] = [
         label: 'Negro',
         swatch: '#171715',
         variantTitle: 'Negro',
-        description: 'Plata 950 cepillada con piedra mineral negra y constelación de engastes a ras.',
+        specs: blackSpecs,
         perspectives: [
           {
             src: '/images/shopify-demo/joyeria/anillo-negro-fondo-blanco.webp',
@@ -97,15 +113,31 @@ const pieces: readonly CollectionPiece[] = [
   },
 ];
 
-const CosmosCollection = () => (
-  <CollectionShowcase
-    collectionId="cosmos"
-    title="COSMOS"
-    titleId="cosmos-collection-title"
-    layoutPrefix="cosmos"
-    className="accessories-collection cosmos-collection"
-    pieces={pieces}
-  />
-);
+const CosmosCollection = () => {
+  const { pieces, isLoading } = useShopifyCollection('cosmos', FALLBACK_COSMOS_PIECES);
+
+  return (
+    <CollectionShowcase
+      collectionId="cosmos"
+      title="COSMOS"
+      titleId="cosmos-collection-title"
+      layoutPrefix="cosmos"
+      className="accessories-collection cosmos-collection"
+      pieces={pieces}
+      isLoading={isLoading}
+      purchaseMode="request"
+      requestConfig={{
+        collectionName: 'COSMOS',
+        optionLabel: 'COLOR',
+        optionAttributeLabel: 'Color seleccionado',
+        defaultMaterial: 'AG 950 · CEPILLADO',
+        materialAttributeLabel: 'Ag 950 · cepillado',
+        commentsLabel: 'COMENTARIOS / TALLA (OPCIONAL)',
+        commentsPlaceholder: 'TALLA DE ANILLO O COMENTARIOS...',
+        confirmationCopyDetail: 'talla, definición bespoke y despacho',
+      }}
+    />
+  );
+};
 
 export default CosmosCollection;
