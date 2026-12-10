@@ -7,11 +7,44 @@ const mesaPiece: WachiRequestPiece = {
   description: 'Mesa en lenga patagónica maciza a medida, terminación en aceite-cera inocuo.',
   image: '/images/shopify-demo/coleccion/mesa-fondo-blanco.png',
   kind: 'table',
-  price: '$3.290.000',
+  price: 'Desde $2.190.000',
+  priceAmount: 2190000,
   sizes: [
     'Largo entre 140-156 cm Ancho entre 80-120 cm',
     'Largo entre 157-189 cm Ancho entre 80-120 cm',
     'Largo entre 190-220 cm Ancho entre 80-120 cm',
+  ],
+  sizeOptions: [
+    {
+      label: 'Largo entre 140-156 cm Ancho entre 80-120 cm',
+      priceAmount: 2190000,
+      priceLabel: '$2.190.000',
+    },
+    {
+      label: 'Largo entre 157-189 cm Ancho entre 80-120 cm',
+      priceAmount: 2390000,
+      priceLabel: '$2.390.000',
+    },
+    {
+      label: 'Largo entre 190-220 cm Ancho entre 80-120 cm',
+      priceAmount: 2690000,
+      priceLabel: '$2.690.000',
+    },
+  ],
+};
+
+const banquetaPiece: WachiRequestPiece = {
+  name: 'Banqueta',
+  description: 'Banqueta en lenga patagónica maciza a medida, terminación en aceite-cera inocuo.',
+  image: '/images/shopify-demo/coleccion/banqueta-fondo-blanco.png',
+  kind: 'bench',
+  price: 'Desde $590.000',
+  priceAmount: 590000,
+  sizes: ['130 X 45 X 45', '150 X 45 X 45', '160 X 45 X 45'],
+  sizeOptions: [
+    { label: '130 X 45 X 45', priceAmount: 590000, priceLabel: '$590.000' },
+    { label: '150 X 45 X 45', priceAmount: 640000, priceLabel: '$640.000' },
+    { label: '160 X 45 X 45', priceAmount: 690000, priceLabel: '$690.000' },
   ],
 };
 
@@ -100,8 +133,83 @@ describe('WachiRequestDrawer (2-Column Yeezy Structure)', () => {
       '/api/wachi-draft-order',
       expect.objectContaining({
         method: 'POST',
-        body: expect.stringContaining('"customerEmail":"antonia@estudio.cl"'),
+        body: expect.stringContaining('"priceAmount":2390000'),
       }),
     );
+  });
+
+  it('computes independent totals and sends exact variant prices when multiple sizes of the same piece coexist', async () => {
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(
+      new Response(
+        JSON.stringify({
+          ok: true,
+          status: 200,
+          draftOrder: {
+            id: 'gid://shopify/DraftOrder/456',
+            name: '#D43',
+            invoiceUrl: null,
+            status: 'OPEN',
+          },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    render(
+      <WachiRequestDrawer
+        open
+        onOpenChange={vi.fn()}
+        piece={banquetaPiece}
+        selectedSize="130 X 45 X 45"
+        onSelectSize={vi.fn()}
+        items={[
+          {
+            key: 'bench::130 X 45 X 45',
+            piece: banquetaPiece,
+            selectedSize: '130 X 45 X 45',
+            unitPriceAmount: 590000,
+            quantity: 1,
+          },
+          {
+            key: 'bench::160 X 45 X 45',
+            piece: banquetaPiece,
+            selectedSize: '160 X 45 X 45',
+            unitPriceAmount: 690000,
+            quantity: 1,
+          },
+        ]}
+      />,
+    );
+
+    expect(screen.getByText('$590.000')).toBeTruthy();
+    expect(screen.getByText('$690.000')).toBeTruthy();
+    expect(screen.getAllByText('$1.280.000').length).toBeGreaterThanOrEqual(2);
+
+    fireEvent.change(screen.getByLabelText('NOMBRE'), { target: { value: 'Pedro' } });
+    fireEvent.change(screen.getByLabelText('APELLIDO'), { target: { value: 'Mora' } });
+    fireEvent.change(screen.getByLabelText('CORREO ELECTRÓNICO'), { target: { value: 'pedro@bruto.cl' } });
+    fireEvent.change(screen.getByLabelText('TELÉFONO'), { target: { value: '+56 9 8765 4321' } });
+
+    fireEvent.click(screen.getByRole('button', { name: 'SOLICITAR PIEZA A MEDIDA' }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Solicitud recibida')).toBeTruthy();
+    });
+
+    const sentBody = JSON.parse(String(fetchSpy.mock.calls[0]?.[1]?.body));
+    expect(sentBody.items).toEqual([
+      expect.objectContaining({
+        pieceName: 'Banqueta',
+        selectedSize: '130 X 45 X 45',
+        priceAmount: 590000,
+        quantity: 1,
+      }),
+      expect.objectContaining({
+        pieceName: 'Banqueta',
+        selectedSize: '160 X 45 X 45',
+        priceAmount: 690000,
+        quantity: 1,
+      }),
+    ]);
   });
 });

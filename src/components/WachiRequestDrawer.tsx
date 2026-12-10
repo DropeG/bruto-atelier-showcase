@@ -1,19 +1,24 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Check } from 'lucide-react';
 
+import type { WachiSizeOption } from '@/lib/shopify/wachiPricing';
+
 export interface WachiRequestPiece {
   name: string;
   description: string;
   image: string;
   kind: 'ensemble' | 'table' | 'chair' | 'bench';
   price: string;
+  priceAmount?: number;
   sizes?: readonly string[];
+  sizeOptions?: readonly WachiSizeOption[];
 }
 
 export interface WachiRequestLineItem {
   key: string;
   piece: WachiRequestPiece;
   selectedSize: string | null;
+  unitPriceAmount?: number;
   quantity: number;
 }
 
@@ -41,6 +46,22 @@ const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function parseClpAmount(priceLabel: string): number {
   const digits = priceLabel.replace(/[^\d]/g, '');
   return Number(digits) || 0;
+}
+
+export function resolveLineUnitPrice(item: WachiRequestLineItem): number {
+  if (typeof item.unitPriceAmount === 'number' && Number.isFinite(item.unitPriceAmount) && item.unitPriceAmount > 0) {
+    return Math.round(item.unitPriceAmount);
+  }
+  if (item.selectedSize && item.piece.sizeOptions?.length) {
+    const matched = item.piece.sizeOptions.find((option) => option.label === item.selectedSize);
+    if (matched && Number.isFinite(matched.priceAmount) && matched.priceAmount > 0) {
+      return Math.round(matched.priceAmount);
+    }
+  }
+  if (typeof item.piece.priceAmount === 'number' && Number.isFinite(item.piece.priceAmount) && item.piece.priceAmount > 0) {
+    return Math.round(item.piece.priceAmount);
+  }
+  return parseClpAmount(item.piece.price);
 }
 
 export function formatClpCurrency(amount: number): string {
@@ -94,7 +115,7 @@ const WachiRequestDrawer = ({
   if (activeItems.length === 0 && !confirmation) return null;
 
   const subtotalAmount = activeItems.reduce(
-    (sum, item) => sum + parseClpAmount(item.piece.price) * item.quantity,
+    (sum, item) => sum + resolveLineUnitPrice(item) * item.quantity,
     0,
   );
 
@@ -150,13 +171,13 @@ const WachiRequestDrawer = ({
           items: snapshotItems.map((item) => ({
             pieceName: item.piece.name,
             pieceKind: item.piece.kind,
-            priceAmount: parseClpAmount(item.piece.price),
+            priceAmount: resolveLineUnitPrice(item),
             selectedSize: item.selectedSize,
             quantity: item.quantity,
           })),
           pieceName: snapshotItems[0]?.piece.name,
           pieceKind: snapshotItems[0]?.piece.kind,
-          priceAmount: parseClpAmount(snapshotItems[0]?.piece.price || '0'),
+          priceAmount: snapshotItems[0] ? resolveLineUnitPrice(snapshotItems[0]) : 0,
           selectedSize: snapshotItems[0]?.selectedSize || null,
           quantity: snapshotItems[0]?.quantity || 1,
           customerFirstName: trimmedFirstName,
@@ -221,7 +242,7 @@ const WachiRequestDrawer = ({
                   {item.selectedSize ? ` (${item.selectedSize})` : ''}
                 </span>
                 <span>
-                  {formatClpCurrency(parseClpAmount(item.piece.price) * item.quantity)}
+                  {formatClpCurrency(resolveLineUnitPrice(item) * item.quantity)}
                 </span>
               </div>
             ))}
@@ -359,7 +380,7 @@ const WachiRequestDrawer = ({
 
           <div className="wachi-checkout__items">
             {activeItems.map((item) => {
-              const unitPrice = parseClpAmount(item.piece.price);
+              const unitPrice = resolveLineUnitPrice(item);
               const lineTotal = unitPrice * item.quantity;
               return (
                 <div key={item.key} className="wachi-checkout__item">

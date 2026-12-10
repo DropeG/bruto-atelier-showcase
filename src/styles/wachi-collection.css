@@ -420,7 +420,7 @@ body:has(.wachi-collection--piece-stage) {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: min(90vw, 420px);
+  width: min(92vw, 440px);
 }
 
 .wachi-stage__title {
@@ -591,23 +591,37 @@ body:has(.wachi-collection--piece-stage) {
   align-items: center;
   gap: 0.45rem;
   margin-top: 0.95rem;
-  width: min(90vw, 390px);
+  width: min(92vw, 440px);
 }
 
 .wachi-stage__size-option {
   width: 100%;
-  padding: 0.62rem 1rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.62rem 0.9rem;
   border: 1px solid #171715;
   background: #fff;
   color: #171715;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
   font-size: 0.68rem;
   font-weight: 400;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  text-align: center;
+  text-align: left;
   cursor: pointer;
   transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.wachi-stage__size-label {
+  flex: 1 1 auto;
+}
+
+.wachi-stage__size-price {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .wachi-stage__size-option:hover,

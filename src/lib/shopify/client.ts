@@ -215,6 +215,25 @@ export async function getHomepageCollections(
   }
 }
 
+export async function getShopifyCollectionByHandle(
+  handle: string,
+  first = 24,
+): Promise<{ collection: ShopifyCollection | null; products: ShopifyProduct[]; isLive: boolean }> {
+  if (!isShopifyConfigured()) {
+    const mockCollection = MOCK_COLLECTIONS.find((item) => item.handle === handle) ?? null;
+    return { collection: mockCollection, products: [], isLive: false };
+  }
+  try {
+    const data = await shopifyFetch<{
+      collection: ShopifyCollection | null;
+    }>({ query: GET_COLLECTION_BY_HANDLE_QUERY, variables: { handle, first } });
+    const products = data.collection?.products?.edges.map((edge) => edge.node) ?? [];
+    return { collection: data.collection, products, isLive: true };
+  } catch {
+    return { collection: null, products: [], isLive: false };
+  }
+}
+
 export async function getHomepageCollectionProducts(
   handle = 'homepage-featured',
   first = 4,

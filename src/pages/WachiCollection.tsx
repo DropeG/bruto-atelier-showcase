@@ -11,32 +11,81 @@ import {
 import { Link } from 'react-router-dom';
 import { useShopify } from '@/contexts/ShopifyContext';
 import { useStageVerticalNav, type VerticalSlideDirection } from '@/hooks/use-stage-vertical-nav';
+import { useWachiCollection } from '@/hooks/useWachiCollection';
+import {
+  formatWachiClp,
+  formatWachiDisplayPrice,
+  type WachiPiece,
+  type WachiSizeOption,
+} from '@/lib/shopify/wachiPricing';
 import WachiRequestDrawer, { type WachiRequestLineItem } from '@/components/WachiRequestDrawer';
 import '@/styles/wachi-collection.css';
 
-interface PiecePerspective {
-  src: string;
-  alt: string;
-  className?: string;
-}
-
-interface WachiPiece {
-  name: string;
-  description: string;
-  image: string;
-  kind: 'ensemble' | 'table' | 'chair' | 'bench';
-  price: string;
-  sizes?: readonly string[];
-  perspectives: readonly PiecePerspective[];
-}
-
-const pieces: readonly WachiPiece[] = [
+const SET_FALLBACK_SIZE_OPTIONS: readonly WachiSizeOption[] = [
   {
+    label: 'Compacto — Mesa 140-156 + banquetas 130',
+    priceAmount: 3520000,
+    priceLabel: formatWachiClp(3520000),
+  },
+  {
+    label: 'Medio — Mesa 157-189 + banquetas 150',
+    priceAmount: 3790000,
+    priceLabel: formatWachiClp(3790000),
+  },
+  {
+    label: 'Grande — Mesa 190-220 + banquetas 160',
+    priceAmount: 4150000,
+    priceLabel: formatWachiClp(4150000),
+  },
+];
+
+const MESA_FALLBACK_SIZE_OPTIONS: readonly WachiSizeOption[] = [
+  {
+    label: 'Largo entre 140-156 cm Ancho entre 80-120 cm',
+    priceAmount: 2190000,
+    priceLabel: formatWachiClp(2190000),
+  },
+  {
+    label: 'Largo entre 157-189 cm Ancho entre 80-120 cm',
+    priceAmount: 2390000,
+    priceLabel: formatWachiClp(2390000),
+  },
+  {
+    label: 'Largo entre 190-220 cm Ancho entre 80-120 cm',
+    priceAmount: 2690000,
+    priceLabel: formatWachiClp(2690000),
+  },
+];
+
+const BANQUETA_FALLBACK_SIZE_OPTIONS: readonly WachiSizeOption[] = [
+  {
+    label: '130 X 45 X 45',
+    priceAmount: 590000,
+    priceLabel: formatWachiClp(590000),
+  },
+  {
+    label: '150 X 45 X 45',
+    priceAmount: 640000,
+    priceLabel: formatWachiClp(640000),
+  },
+  {
+    label: '160 X 45 X 45',
+    priceAmount: 690000,
+    priceLabel: formatWachiClp(690000),
+  },
+];
+
+export const FALLBACK_WACHI_PIECES: readonly WachiPiece[] = [
+  {
+    shopifyHandle: 'set-wachi',
     name: 'Set',
     description: 'Set en lenga patagónica maciza a medida, terminación en aceite-cera inocuo.',
     image: '/images/shopify-demo/coleccion/wachi-fondo-blanco.png',
     kind: 'ensemble',
-    price: '$4.990.000',
+    priceAmount: 3520000,
+    price: formatWachiDisplayPrice(3520000, SET_FALLBACK_SIZE_OPTIONS),
+    sizes: SET_FALLBACK_SIZE_OPTIONS.map((option) => option.label),
+    sizeOptions: SET_FALLBACK_SIZE_OPTIONS,
     perspectives: [
       {
         src: '/images/shopify-demo/coleccion/wachi-fondo-blanco.png',
@@ -56,16 +105,15 @@ const pieces: readonly WachiPiece[] = [
     ],
   },
   {
+    shopifyHandle: 'mesa-wachi',
     name: 'Mesa',
     description: 'Mesa en lenga patagónica maciza a medida, terminación en aceite-cera inocuo.',
     image: '/images/shopify-demo/coleccion/mesa-fondo-blanco.png',
     kind: 'table',
-    price: '$3.290.000',
-    sizes: [
-      'Largo entre 140-156 cm Ancho entre 80-120 cm',
-      'Largo entre 157-189 cm Ancho entre 80-120 cm',
-      'Largo entre 190-220 cm Ancho entre 80-120 cm',
-    ],
+    priceAmount: 2190000,
+    price: formatWachiDisplayPrice(2190000, MESA_FALLBACK_SIZE_OPTIONS),
+    sizes: MESA_FALLBACK_SIZE_OPTIONS.map((option) => option.label),
+    sizeOptions: MESA_FALLBACK_SIZE_OPTIONS,
     perspectives: [
       {
         src: '/images/shopify-demo/coleccion/mesa-fondo-blanco.png',
@@ -85,11 +133,13 @@ const pieces: readonly WachiPiece[] = [
     ],
   },
   {
+    shopifyHandle: 'silla-wachi',
     name: 'Silla',
     description: 'Silla en lenga patagónica maciza, terminación en aceite-cera inocuo.',
     image: '/images/shopify-demo/coleccion/silla-fondo-blanco.png',
     kind: 'chair',
-    price: '$620.000',
+    priceAmount: 270000,
+    price: formatWachiDisplayPrice(270000),
     perspectives: [
       {
         src: '/images/shopify-demo/coleccion/silla-fondo-blanco.png',
@@ -109,16 +159,15 @@ const pieces: readonly WachiPiece[] = [
     ],
   },
   {
+    shopifyHandle: 'banqueta-wachi',
     name: 'Banqueta',
     description: 'Banqueta en lenga patagónica maciza a medida, terminación en aceite-cera inocuo.',
     image: '/images/shopify-demo/coleccion/banqueta-fondo-blanco.png',
     kind: 'bench',
-    price: '$890.000',
-    sizes: [
-      '160 X 45 X 45',
-      '150 X 45 X 45',
-      '130 X 45 X 45',
-    ],
+    priceAmount: 590000,
+    price: formatWachiDisplayPrice(590000, BANQUETA_FALLBACK_SIZE_OPTIONS),
+    sizes: BANQUETA_FALLBACK_SIZE_OPTIONS.map((option) => option.label),
+    sizeOptions: BANQUETA_FALLBACK_SIZE_OPTIONS,
     perspectives: [
       {
         src: '/images/shopify-demo/coleccion/banqueta-fondo-blanco.png',
@@ -154,7 +203,7 @@ const stageSlideTransition = {
 const WACHI_GRID_SIZES = COLLECTION_REGISTRY.wachi.gridSizes;
 const WACHI_GRID_SOURCES = COLLECTION_REGISTRY.wachi.gridSources;
 const STAGE_IMAGE_SIZES = '(max-width: 850px) 84vw, 44vw';
-const WACHI_PERSPECTIVE_SOURCES = pieces.flatMap((piece) =>
+const WACHI_PERSPECTIVE_SOURCES = FALLBACK_WACHI_PIECES.flatMap((piece) =>
   piece.perspectives.slice(1).map((perspective) => perspective.src),
 );
 
@@ -166,7 +215,7 @@ function preloadPiecePerspectives(piece: WachiPiece) {
   );
 }
 
-function preloadNeighbourPieces(index: number) {
+function preloadNeighbourPieces(pieces: readonly WachiPiece[], index: number) {
   if (pieces.length <= 1) return;
   const next = pieces[(index + 1) % pieces.length];
   const prev = pieces[(index - 1 + pieces.length) % pieces.length];
@@ -176,6 +225,7 @@ function preloadNeighbourPieces(index: number) {
 
 const WachiCollection = () => {
   const { cart, isCartOpen, openCart } = useShopify();
+  const { pieces } = useWachiCollection(FALLBACK_WACHI_PIECES);
   const mainRef = useRef<HTMLElement | null>(null);
   const [selectedKind, setSelectedKind] = useState<WachiPiece['kind'] | null>(null);
   const [slideDirection, setSlideDirection] = useState<VerticalSlideDirection>(0);
@@ -188,15 +238,28 @@ const WachiCollection = () => {
 
   const stockBagCount = cart?.totalQuantity || 0;
 
-  const handleAddPieceToRequest = (piece: WachiPiece, size: string | null) => {
-    const key = `${piece.kind}::${size ?? 'default'}`;
+  const handleAddPieceToRequest = (piece: WachiPiece, sizeOption: WachiSizeOption | null) => {
+    const sizeLabel = sizeOption?.label ?? null;
+    const unitPriceAmount = sizeOption?.priceAmount ?? piece.priceAmount;
+    const key = `${piece.kind}::${sizeLabel ?? 'default'}`;
     setRequestItems((prev) => {
       const existingIndex = prev.findIndex((item) => item.key === key);
       if (existingIndex === -1) {
-        return [...prev, { key, piece, selectedSize: size, quantity: 1 }];
+        return [
+          ...prev,
+          {
+            key,
+            piece,
+            selectedSize: sizeLabel,
+            unitPriceAmount,
+            quantity: 1,
+          },
+        ];
       }
       return prev.map((item, idx) =>
-        idx === existingIndex ? { ...item, quantity: item.quantity + 1 } : item,
+        idx === existingIndex
+          ? { ...item, unitPriceAmount, quantity: item.quantity + 1 }
+          : item,
       );
     });
     setIsRequestDrawerOpen(true);
@@ -245,7 +308,7 @@ const WachiCollection = () => {
     const target = targetIndex !== -1 ? pieces[targetIndex] : undefined;
     if (target) {
       preloadPiecePerspectives(target);
-      preloadNeighbourPieces(targetIndex);
+      preloadNeighbourPieces(pieces, targetIndex);
     }
     mainRef.current?.scrollIntoView?.({ block: 'start', behavior: 'instant' as ScrollBehavior });
     setSlideDirection(0);
@@ -274,7 +337,7 @@ const WachiCollection = () => {
     if (!nextPiece) return;
 
     preloadPiecePerspectives(nextPiece);
-    preloadNeighbourPieces(nextIndex);
+    preloadNeighbourPieces(pieces, nextIndex);
     setSlideDirection(direction);
     setPerspectiveIndex(0);
     setIsSizePickerOpen(false);
@@ -636,7 +699,7 @@ const WachiCollection = () => {
                 </motion.p>
 
                 <AnimatePresence mode="wait" initial={false}>
-                  {activePiece.sizes && isSizePickerOpen ? (
+                  {activePiece.sizeOptions?.length && isSizePickerOpen ? (
                     <motion.div
                       key="size-picker"
                       className="wachi-stage__sizes"
@@ -647,22 +710,23 @@ const WachiCollection = () => {
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.18, ease: 'easeOut' }}
                     >
-                      {activePiece.sizes.map((size) => {
-                        const isSelected = selectedSize === size;
+                      {activePiece.sizeOptions.map((option) => {
+                        const isSelected = selectedSize === option.label;
                         return (
                           <button
-                            key={size}
+                            key={option.label}
                             type="button"
                             role="radio"
                             aria-checked={isSelected}
                             className={`wachi-stage__size-option${isSelected ? ' wachi-stage__size-option--selected' : ''}`}
                             onClick={() => {
-                              setSelectedSize(size);
+                              setSelectedSize(option.label);
                               setIsSizePickerOpen(false);
-                              handleAddPieceToRequest(activePiece, size);
+                              handleAddPieceToRequest(activePiece, option);
                             }}
                           >
-                            {size}
+                            <span className="wachi-stage__size-label">{option.label}</span>
+                            <span className="wachi-stage__size-price">{option.priceLabel}</span>
                           </button>
                         );
                       })}
@@ -674,7 +738,7 @@ const WachiCollection = () => {
                       className="wachi-stage__inquire-btn"
                       aria-label={`Solicitar ${activePiece.name}`}
                       onClick={() => {
-                        if (activePiece.sizes?.length) {
+                        if (activePiece.sizeOptions?.length) {
                           setIsSizePickerOpen(true);
                         } else {
                           handleAddPieceToRequest(activePiece, null);
@@ -685,7 +749,7 @@ const WachiCollection = () => {
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.18, ease: 'easeOut' }}
                     >
-                      {activePiece.sizes?.length ? 'ELEGIR MEDIDAS Y SOLICITAR' : 'SOLICITAR PIEZA'}
+                      {activePiece.sizeOptions?.length ? 'ELEGIR MEDIDAS Y SOLICITAR' : 'SOLICITAR PIEZA'}
                     </motion.button>
                   )}
                 </AnimatePresence>
