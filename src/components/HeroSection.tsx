@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 import Navigation from "@/components/Navigation";
-import heroDesktop from "/images/hero.webp"
-import heroMobile from "/images/heroMobile.webp"
+import heroDesktop from "/images/hero/hero.webp"
+import heroMobile from "/images/hero/hero-mobile.webp"
 
 interface HeroSectionProps {
   onOpenNosotros?: () => void;
