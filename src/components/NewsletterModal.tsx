@@ -16,7 +16,7 @@ const NewsletterModal: React.FC<NewsletterModalProps> = ({
 }) => {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const { user, login, signup, isLoading, error: authError, isAuthModalOpen, authModalMode, closeAuthModal } = useAuth();
+  const { login, signup, isLoading, error: authError, isAuthModalOpen, authModalMode, closeAuthModal } = useAuth();
   
   const isModalActive = openModal !== undefined ? openModal : isAuthModalOpen;
   const currentTargetMode = initialMode ?? authModalMode ?? "register";
@@ -94,30 +94,13 @@ const NewsletterModal: React.FC<NewsletterModalProps> = ({
           document.activeElement.blur();
         }
       }
-    } else {
-      // Check if modal has been shown before in localStorage and user is not logged in
-      const hasShown = localStorage.getItem("newsletterModalShown");
-      if (!hasShown && !user) {
-        const timer = setTimeout(() => {
-          if (!dialog.open && !user) {
-            dialog.showModal();
-            document.body.style.overflow = "hidden";
-            document.documentElement.style.overflow = "hidden";
-            if (document.activeElement instanceof HTMLElement) {
-              document.activeElement.blur();
-            }
-            localStorage.setItem("newsletterModalShown", "true");
-          }
-        }, 2500);
-        return () => clearTimeout(timer);
-      }
     }
 
     return () => {
       document.body.style.overflow = "";
       document.documentElement.style.overflow = "";
     };
-  }, [openModal, isAuthModalOpen, user]);
+  }, [openModal, isAuthModalOpen]);
 
   const handleClose = useCallback(() => {
     const dialog = dialogRef.current;
@@ -418,14 +401,14 @@ const NewsletterModal: React.FC<NewsletterModalProps> = ({
               </h2>
               
               <p className="text-sm font-light text-[#F7F5F0]/90 leading-relaxed max-w-[320px] mx-auto mb-6">
-                {isLoginMode 
-                  ? "Has iniciado sesión correctamente. Tus beneficios y tarifas preferenciales están activos."
-                  : "Tu 10% de descuento ha sido activado automáticamente y se aplicará en tu carrito de compras."}
+                {isLoginMode
+                  ? "Has iniciado sesión correctamente en tu cuenta de BRUTO Atelier."
+                  : "Tu cuenta en BRUTO Atelier ha sido creada correctamente."}
               </p>
 
               <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-[#F7F5F0]/80 font-sans border border-[#F7F5F0]/30 rounded-full px-4 py-1.5 bg-black/10">
                 <ShieldCheck className="w-3.5 h-3.5" />
-                <span>Beneficio Socio Bruto Activo</span>
+                <span>Cuenta BRUTO Atelier Activa</span>
               </div>
             </div>
 
@@ -457,11 +440,6 @@ const NewsletterModal: React.FC<NewsletterModalProps> = ({
                   }`}
                 >
                   <span>Unirme</span>
-                  <span className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold tracking-tight ${
-                    !isLoginMode ? "bg-[#9C7B66] text-[#F7F5F0]" : "bg-white/20 text-[#F7F5F0]"
-                  }`}>
-                    10% OFF
-                  </span>
                 </button>
 
                 <button
@@ -597,7 +575,7 @@ const NewsletterModal: React.FC<NewsletterModalProps> = ({
                   ) : isLoginMode ? (
                     "Iniciar Sesión"
                   ) : (
-                    "Unirme y Activar 10% OFF"
+                    "Crear Cuenta"
                   )}
                 </button>
               </form>

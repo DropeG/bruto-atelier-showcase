@@ -10,7 +10,6 @@ import {
 } from '@/types/shopify';
 import {
   addLinesToCart,
-  applyCartDiscountCode,
   createCart,
   getCart,
   getShopifyProducts,
@@ -18,7 +17,6 @@ import {
   testShopifyConnection,
   updateCartLines,
 } from '@/lib/shopify/client';
-import { useAuth } from '@/contexts/AuthContext';
 
 const CART_STORAGE_KEY = 'shopify_cart_id';
 
@@ -71,7 +69,6 @@ function storedCartId(): string | null {
 }
 
 export const ShopifyProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { user } = useAuth();
   const [status, setStatus] = useState<ShopifyConnectionStatus>(defaultStatus);
   const [source, setSource] = useState<ShopifyDataSource>('unavailable');
   const [products, setProducts] = useState<ShopifyProduct[]>([]);
@@ -82,7 +79,6 @@ export const ShopifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [isLoading, setIsLoading] = useState(true);
   const [isCartOpen, setIsCartOpen] = useState(false);
   const mutationQueue = useRef(Promise.resolve());
-  const discountedCartId = useRef<string | null>(null);
 
   const persistCart = useCallback((nextCart: ShopifyCart | null) => {
     setCart(nextCart);
@@ -196,17 +192,6 @@ export const ShopifyProvider: React.FC<{ children: React.ReactNode }> = ({ child
       return saveResult(await removeCartLines(cartId, [lineId]));
     });
   }, [cartId, runMutation, saveResult]);
-
-  // Keep the existing member benefit behaviour while preserving a complete cart payload.
-  useEffect(() => {
-    if (!user || !cartId || !cart) return;
-    if (discountedCartId.current === cartId) return;
-    discountedCartId.current = cartId;
-    void runMutation(async () => {
-      const result = await applyCartDiscountCode(cartId, ['BRUTO_SOCIO_10']);
-      return result.ok ? saveResult(result) : result;
-    });
-  }, [user, cartId, cart, runMutation, saveResult]);
 
   const value = useMemo<ShopifyContextType>(() => ({
     status,

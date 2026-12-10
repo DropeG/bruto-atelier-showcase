@@ -5,7 +5,6 @@ export { default as NewsletterModal } from "./NewsletterModal";
 export { default as VideoSection } from "./VideoSection";
 export { default as HoverableImage } from "./HoverableImage";
 export { default as ImageRow } from "./ImageRow";
-export { default as DiscountButton } from "./DiscountButton";
 export { default as WhatsAppButton } from "./WhatsAppButton";
 export { default as HeroSection } from "./HeroSection";
 export { default as QuoteSection } from "./QuoteSection";

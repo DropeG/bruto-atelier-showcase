@@ -172,10 +172,6 @@ const Navigation = ({ position = "fixed", hideIcons = false }: NavigationProps) 
                         <p className="font-sans text-[9px] text-[#EAD0B9] uppercase tracking-[0.2em] mb-1 font-medium">Socio BRUTO Atelier</p>
                         <p className="truncate font-serif font-medium text-base text-white mb-0.5">{user.firstName} {user.lastName}</p>
                         <p className="truncate text-[11px] text-white/60 mb-3 font-sans">{user.email}</p>
-                        <div className="text-[10px] text-[#EAD0B9] bg-white/10 border border-white/10 px-2.5 py-1.5 rounded-sm mb-3 font-sans flex items-center justify-between">
-                          <span>Beneficio exclusivo</span>
-                          <span className="font-semibold text-white">10% OFF</span>
-                        </div>
                         <button
                           type="button"
                           onClick={() => {
@@ -1075,10 +1071,6 @@ const Navigation = ({ position = "fixed", hideIcons = false }: NavigationProps) 
                         <div className="text-[11px] text-white/65 font-sans truncate max-w-[190px]">
                           {user.email}
                         </div>
-                      </div>
-                      <div className="bg-[#EAD0B9]/20 border border-[#EAD0B9]/40 text-[#EAD0B9] text-[10px] font-sans font-medium uppercase tracking-wider px-2.5 py-1 rounded-full flex items-center gap-1">
-                        <span>✦</span>
-                        <span>10% OFF</span>
                       </div>
                     </div>
                     <div className="pt-2 border-t border-white/10 flex items-center justify-between">

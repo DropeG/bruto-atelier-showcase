@@ -138,8 +138,7 @@
 }
 
 @media (max-width: 767px) {
-  body.menu-open .floating-whatsapp,
-  body.menu-open .floating-discount {
+  body.menu-open .floating-whatsapp {
     opacity: 0;
     pointer-events: none;
     transform: translateY(12px);

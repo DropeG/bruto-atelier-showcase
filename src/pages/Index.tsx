@@ -5,12 +5,10 @@ import {
   Footer,
   NosotrosModal,
   WhatsAppButton,
-  DiscountButton,
   ShoppableGallery,
 } from "@/components";
 import { SingleVideoBanner } from "@/components/VideoSection";
 import { useScroll } from "@/contexts/ScrollContext";
-import { useAuth } from "@/contexts/AuthContext";
 import { useShopify } from "@/contexts/ShopifyContext";
 import { blurPlaceholders } from "@/lib/blur-placeholders";
 import { GalleryService } from "@/lib/gallery";
@@ -27,10 +25,8 @@ import imageHome10 from "/images/home/image10.webp";
 import ImageRow from "@/components/ImageRow";
  
 const Index = () => {
-  const { user, openAuthModal } = useAuth();
   const { isCartOpen } = useShopify();
   const [openNosotros, setOpenNosotros] = useState(false);
-  const [showDiscount, setShowDiscount] = useState(true);
   const { getSectionId, scrollToSection } = useScroll();
 
   // Helper to get URL for an item ID safely
@@ -73,32 +69,12 @@ const Index = () => {
     posterImg.src = "/videos/video1-poster.webp";
   }, []);
 
-  useEffect(() => {
-    const handleScroll = () => {
-      const container = scrollContainerRef.current;
-      const scrollPos = container ? container.scrollTop : window.scrollY;
-      setShowDiscount(scrollPos < 50);
-    };
-
-    handleScroll();
-    const container = scrollContainerRef.current;
-    if (container) {
-      container.addEventListener("scroll", handleScroll, { passive: true });
-    }
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    return () => {
-      if (container) container.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("scroll", handleScroll);
-    };
-  }, []);
-
   const isDemoMode = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("demoMode") === "true";
 
   return (
     <div className="relative">
       {!isDemoMode && <NosotrosModal isOpen={openNosotros} onClose={() => setOpenNosotros(false)} />}
       {!isDemoMode && !isCartOpen && <WhatsAppButton />}
-      {!isDemoMode && !isCartOpen && !user && <DiscountButton onClick={openAuthModal} isVisible={showDiscount} />}
 
       {/* Main Collection Container */}
       <div
