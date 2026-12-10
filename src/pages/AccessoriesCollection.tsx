@@ -4,7 +4,8 @@ const pieces: readonly CollectionPiece[] = [
   {
     id: 'tabaquera',
     name: 'Tabaquera',
-    description: 'Estuche flexible en cuero vacuno granulado con cierre envolvente.',
+    description:
+      'Pieza integra en cuero nacional waxed 1.3mm\npuntadas en valor a la vista corte crudo\nbolsillos interiores.',
     image: '/images/shopify-demo/accesorios/tabaquera-fondo-blanco.webp',
     width: 1326,
     height: 1187,
@@ -36,7 +37,7 @@ const pieces: readonly CollectionPiece[] = [
   {
     id: 'sleeve',
     name: 'Sleeve',
-    description: 'Funda protectora en cuero coñac de grano natural cosida a mano.',
+    description: 'Pieza integra de 13" en cuero nacional waxed 1.3mm\npuntadas en valor a la vista corte y perfil pliegue pestaña.',
     image: '/images/shopify-demo/accesorios/sleev-fondo-blanco.webp',
     width: 1668,
     height: 943,
@@ -68,7 +69,7 @@ const pieces: readonly CollectionPiece[] = [
   {
     id: 'tarjetero',
     name: 'Tarjetero',
-    description: 'Pieza compacta de perfil delgado en cuero graneado con corte preciso.',
+    description: 'Pieza integra en cuero nacional waxed 1.3mm puntadas en valor a la vista corte crudo.',
     image: '/images/shopify-demo/accesorios/tarjetero-fondo-blanco.webp',
     width: 1290,
     height: 1219,

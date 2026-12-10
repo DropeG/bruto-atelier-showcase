@@ -455,7 +455,7 @@ body:has(.wachi-collection--piece-stage) {
 }
 
 .wachi-stage__description {
-  max-width: 34ch;
+  max-width: min(48ch, 90vw);
   margin: 0.55rem 0 0;
   font-family: Georgia, serif;
   font-size: clamp(0.84rem, 1vw, 0.92rem);
@@ -463,6 +463,7 @@ body:has(.wachi-collection--piece-stage) {
   line-height: 1.45;
   letter-spacing: 0.015em;
   color: #77736e;
+  white-space: pre-line;
   text-wrap: balance;
 }
 
