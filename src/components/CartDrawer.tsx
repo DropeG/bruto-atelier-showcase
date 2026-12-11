@@ -184,7 +184,7 @@ const CartDrawer = () => {
                 </div>
                 <div className="wachi-checkout__total-row">
                   <span>DESPACHO</span>
-                  <span>CALCULADO EN EL SIGUIENTE PASO</span>
+                  <span>INCLUIDO</span>
                 </div>
                 <div className="wachi-checkout__total-row wachi-checkout__total-row--final">
                   <span>TOTAL</span>

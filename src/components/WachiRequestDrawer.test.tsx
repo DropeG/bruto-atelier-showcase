@@ -68,6 +68,7 @@ describe('WachiRequestDrawer (2-Column Yeezy Structure)', () => {
 
     expect(screen.queryByText('PERFIL DEL SOLICITANTE')).toBeNull();
     expect(screen.queryByText('DIRECCIÓN DE DESPACHO')).toBeNull();
+    expect(screen.getByText('INCLUIDO')).toBeTruthy();
 
     fireEvent.click(screen.getByRole('button', { name: 'SOLICITAR PIEZA A MEDIDA' }));
 

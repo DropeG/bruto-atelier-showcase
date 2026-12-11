@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { getShopifyStoreDomain, resolveShopifyAdminToken } from './_lib/shopify-admin.js';
 
 export type WachiPieceKind = 'ensemble' | 'table' | 'chair' | 'bench' | 'ring';
 
@@ -124,6 +125,7 @@ function buildDraftOrderNote(payload: WachiDraftOrderPayload): string {
     lines.push(`Dirección: ${addressParts.join(', ')}`);
   }
 
+  lines.push('Despacho: Incluido (PKT1)');
   lines.push(`Comentarios: ${payload.comments || 'Sin comentarios adicionales'}`);
   return lines.join('\n');
 }
@@ -300,18 +302,20 @@ export async function createWachiDraftOrder(
     return { ok: false, status: 400, code: 'INVALID_INPUT', error: validation.error };
   }
 
-  const domain = env.SHOPIFY_STORE_DOMAIN || env.VITE_SHOPIFY_STORE_DOMAIN || '';
-  const adminToken = env.SHOPIFY_ADMIN_TOKEN || '';
+  const domain = getShopifyStoreDomain(env);
   const apiVersion = env.SHOPIFY_API_VERSION || env.VITE_SHOPIFY_API_VERSION || '2024-07';
+  const tokenResult = await resolveShopifyAdminToken(env);
 
-  if (!domain || !adminToken) {
+  if (!domain || !tokenResult.ok) {
     return {
       ok: false,
       status: 500,
       code: 'CONFIGURATION',
-      error: 'Configuración de Shopify Admin incompleta en el servidor.',
+      error: !tokenResult.ok ? tokenResult.error : 'Configuración de Shopify Admin incompleta en el servidor.',
     };
   }
+
+  const adminToken = tokenResult.token;
 
   const payload = validation.data;
   const e164Phone = normalizePhoneForShopify(payload.customerPhone);
@@ -357,6 +361,10 @@ export async function createWachiDraftOrder(
     tags: collectionTags,
     shippingAddress: address,
     billingAddress: address,
+    shippingLine: {
+      title: 'Envío incluido (PKT1)',
+      price: '0',
+    },
     lineItems,
   };
 

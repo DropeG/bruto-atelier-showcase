@@ -73,6 +73,7 @@ describe('CartDrawer (Direct Shopify Checkout Summary)', () => {
     );
 
     expect(screen.getByText('RESUMEN DE COMPRA')).toBeTruthy();
+    expect(screen.getByText('INCLUIDO')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'PASAR A CHECKOUT' })).toBeTruthy();
     expect(screen.queryByText('INFORMACIÓN DE CONTACTO')).toBeNull();
     expect(screen.queryByText('DIRECCIÓN DE DESPACHO')).toBeNull();

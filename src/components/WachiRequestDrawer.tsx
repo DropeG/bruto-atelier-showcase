@@ -458,7 +458,7 @@ const WachiRequestDrawer = ({
             </div>
             <div className="wachi-checkout__total-row">
               <span>DESPACHO</span>
-              <span>POR COORDINAR</span>
+              <span>INCLUIDO</span>
             </div>
             <div className="wachi-checkout__total-row wachi-checkout__total-row--final">
               <span>TOTAL</span>
