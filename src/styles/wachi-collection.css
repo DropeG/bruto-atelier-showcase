@@ -770,6 +770,52 @@ body:has(.wachi-collection--piece-stage) {
   box-shadow: 0 0 0 3px #fff, 0 0 0 4.5px #171715;
 }
 
+.wachi-stage__color-picker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  margin-top: 0.65rem;
+}
+
+.wachi-stage__color-name {
+  margin: 0;
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  font-size: 0.68rem;
+  font-weight: 400;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #77736e;
+}
+
+.wachi-stage__color-picker .wachi-stage__colors {
+  margin-top: 0.8rem;
+  gap: 1.05rem;
+}
+
+.wachi-stage__color-confirm-wrap {
+  margin-top: 1.15rem;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+
+.wachi-stage__color-confirm {
+  margin-top: 0;
+  min-width: 170px;
+}
+
+.wachi-stage__color-confirm--added {
+  background: #171715;
+  color: #fff;
+}
+
+.wachi-stage__color-confirm--error {
+  border-color: #8b2e2e;
+  background: #fff;
+  color: #8b2e2e;
+}
+
 /* Yeezy-structured 2-Column Request / Checkout View with Bruto Atelier Typography */
 .wachi-checkout {
   max-width: 1080px;

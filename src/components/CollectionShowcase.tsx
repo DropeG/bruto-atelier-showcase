@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, Check, ChevronLeft, ChevronRight, Loader2, Plus } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Loader2, Plus, X } from 'lucide-react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import { catalogImageProps } from '@/lib/catalog-images';
 import {
@@ -73,6 +73,7 @@ interface CollectionShowcaseProps {
   pieces: readonly CollectionPiece[];
   isLoading?: boolean;
   purchaseMode?: 'cart' | 'request';
+  colorPickerMode?: 'inline' | 'on-add';
   requestConfig?: RequestDrawerConfig;
 }
 
@@ -134,6 +135,7 @@ const CollectionShowcase = ({
   pieces,
   isLoading = false,
   purchaseMode = 'cart',
+  colorPickerMode = 'inline',
   requestConfig,
 }: CollectionShowcaseProps) => {
   const { cart, isCartOpen, openCart, products, addToCart, isCartLoading } = useShopify();
@@ -142,6 +144,7 @@ const CollectionShowcase = ({
   const [slideDirection, setSlideDirection] = useState<VerticalSlideDirection>(0);
   const [perspectiveIndex, setPerspectiveIndex] = useState(0);
   const [selectedColorId, setSelectedColorId] = useState<string | null>(null);
+  const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
   const [isRequestDrawerOpen, setIsRequestDrawerOpen] = useState(false);
   const [requestItems, setRequestItems] = useState<WachiRequestLineItem[]>([]);
   const [addStatus, setAddStatus] = useState<'idle' | 'adding' | 'added' | 'error'>('idle');
@@ -172,6 +175,9 @@ const CollectionShowcase = ({
 
   const activePiece = pieces.find((piece) => piece.id === selectedId) ?? null;
   const hasColors = Boolean(activePiece?.colors?.length);
+  const isOnAddColorMode = colorPickerMode === 'on-add' && hasColors;
+  const showInlineColors = hasColors && colorPickerMode === 'inline';
+  const showOnAddColorPicker = isOnAddColorMode && isColorPickerOpen;
   const activeColor =
     activePiece?.colors?.find((color) => color.id === selectedColorId) ??
     activePiece?.colors?.[0] ??
@@ -253,6 +259,7 @@ const CollectionShowcase = ({
     setSlideDirection(0);
     setPerspectiveIndex(0);
     setSelectedColorId(target?.colors?.[0]?.id ?? null);
+    setIsColorPickerOpen(false);
     setSelectedId(id);
   };
 
@@ -262,6 +269,7 @@ const CollectionShowcase = ({
     setSlideDirection(0);
     setPerspectiveIndex(0);
     setIsRequestDrawerOpen(false);
+    setIsColorPickerOpen(false);
     setSelectedColorId(null);
     setSelectedId(null);
   };
@@ -330,6 +338,7 @@ const CollectionShowcase = ({
     setSlideDirection(direction);
     setPerspectiveIndex(0);
     setSelectedColorId(nextPiece.colors?.[0]?.id ?? null);
+    setIsColorPickerOpen(false);
     setSelectedId(nextPiece.id);
   };
 
@@ -407,6 +416,8 @@ const CollectionShowcase = ({
       if (event.key === 'Escape') {
         if (isRequestDrawerOpen) {
           setIsRequestDrawerOpen(false);
+        } else if (isColorPickerOpen) {
+          setIsColorPickerOpen(false);
         } else {
           handleClosePiece();
         }
@@ -418,7 +429,7 @@ const CollectionShowcase = ({
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activePiece, activePerspectives.length, isCartOpen, isRequestDrawerOpen]);
+  }, [activePiece, activePerspectives.length, isCartOpen, isColorPickerOpen, isRequestDrawerOpen]);
 
   const isSinglePiece = pieces.length === 1;
   const pieceParity = pieces.length % 2 === 0 ? 'even' : 'odd';
@@ -729,11 +740,29 @@ const CollectionShowcase = ({
                     transition={springTransition}
                     className="wachi-stage__title"
                   >
-                    {activeDisplayTitle}
+                    {showOnAddColorPicker ? 'Color:' : activeDisplayTitle}
                   </motion.h2>
+
+                  <AnimatePresence>
+                    {showOnAddColorPicker ? (
+                      <motion.button
+                        key="close-colors"
+                        type="button"
+                        className="wachi-stage__close-sizes"
+                        onClick={() => setIsColorPickerOpen(false)}
+                        aria-label="Cerrar selector de color"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.16, ease: 'easeOut' }}
+                      >
+                        <X size={18} strokeWidth={1.6} />
+                      </motion.button>
+                    ) : null}
+                  </AnimatePresence>
                 </div>
 
-                {hasColors && activePiece.colors ? (
+                {showInlineColors && activePiece.colors ? (
                   <motion.div
                     className="wachi-stage__colors wachi-stage__colors--inline"
                     role="radiogroup"
@@ -767,7 +796,7 @@ const CollectionShowcase = ({
                   </motion.div>
                 ) : null}
 
-                {hasSpecs && activeSpecs ? (
+                {!showOnAddColorPicker && hasSpecs && activeSpecs ? (
                   <motion.dl
                     className="wachi-stage__specs"
                     aria-label={`Especificaciones de ${activeDisplayTitle}`}
@@ -783,7 +812,7 @@ const CollectionShowcase = ({
                       </div>
                     ))}
                   </motion.dl>
-                ) : activeDescription ? (
+                ) : !showOnAddColorPicker && activeDescription ? (
                   <motion.p
                     className="wachi-stage__description"
                     initial={{ opacity: 0, y: 4 }}
@@ -813,118 +842,216 @@ const CollectionShowcase = ({
                   ) : null}
                 </motion.div>
 
-                <div className="wachi-stage__add-wrap">
-                  <motion.button
-                    type="button"
-                    className={`wachi-stage__add${
-                      addStatus === 'adding'
-                        ? ' wachi-stage__add--adding'
-                        : addStatus === 'added'
-                          ? ' wachi-stage__add--added'
-                          : addStatus === 'error'
-                            ? ' wachi-stage__add--error'
-                            : ''
-                    }`}
-                    aria-label={
-                      purchaseMode === 'request'
-                        ? hasColors && activeColor
-                          ? `Solicitar ${activeDisplayTitle} ${activeColor.label}`
-                          : `Solicitar ${activeDisplayTitle}`
-                        : addStatus === 'added'
-                          ? `${activeDisplayTitle} agregado a la bolsa`
-                          : hasColors && activeColor
-                            ? `Agregar ${activeDisplayTitle} ${activeColor.label} a la bolsa`
-                            : `Agregar ${activeDisplayTitle}`
-                    }
-                    disabled={
-                      purchaseMode === 'request'
-                        ? false
-                        : addStatus === 'adding' || isCartLoading || !activeVariantId
-                    }
-                    onClick={() => {
-                      if (purchaseMode === 'request') {
-                        handleAddPieceToRequest();
-                        return;
-                      }
-                      void handleAddToCart();
-                    }}
-                    initial={{ opacity: 0, y: 4 }}
-                    animate={
-                      addStatus === 'added' && !shouldReduceMotion
-                        ? { opacity: 1, y: 0, scale: [1, 1.12, 1] }
-                        : { opacity: 1, y: 0, scale: 1 }
-                    }
-                    exit={{ opacity: 0 }}
-                    transition={
-                      addStatus === 'added'
-                        ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
-                        : { delay: 0.18, duration: 0.2 }
-                    }
-                  >
-                    <AnimatePresence mode="wait" initial={false}>
-                      {addStatus === 'adding' ? (
-                        <motion.span
-                          key="adding"
-                          className="wachi-stage__add-glyph"
-                          initial={{ opacity: 0, scale: 0.75 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.75 }}
-                          transition={{ duration: 0.15 }}
-                        >
-                          <Loader2 size={18} strokeWidth={1.6} className="wachi-stage__add-spinner" />
-                        </motion.span>
-                      ) : addStatus === 'added' ? (
-                        <motion.span
-                          key="added"
-                          className="wachi-stage__add-glyph"
-                          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.55 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
-                          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-                        >
-                          <Check size={18} strokeWidth={2} />
-                        </motion.span>
-                      ) : (
-                        <motion.span
-                          key="idle"
-                          className="wachi-stage__add-glyph"
-                          initial={{ opacity: 0, scale: 0.8 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={{ opacity: 0, scale: 0.8 }}
-                          transition={{ duration: 0.15 }}
-                        >
-                          <Plus size={20} strokeWidth={1.5} />
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
-                  </motion.button>
+                <AnimatePresence initial={false}>
+                  {showOnAddColorPicker && activePiece.colors ? (
+                    <motion.div
+                      key="color-picker"
+                      className="wachi-stage__color-picker"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: 'easeOut' }}
+                    >
+                      {activeColor ? (
+                        <p className="wachi-stage__color-name">{activeColor.label}</p>
+                      ) : null}
 
-                  <AnimatePresence>
-                    {addStatus === 'added' ? (
-                      <motion.span
-                        key="status-added"
-                        className="wachi-stage__add-status"
-                        initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -2 }}
-                        transition={{ duration: 0.2 }}
+                      <div
+                        className="wachi-stage__colors"
+                        role="radiogroup"
+                        aria-label="Seleccionar color"
                       >
-                        Agregado
-                      </motion.span>
-                    ) : addStatus === 'error' ? (
-                      <motion.span
-                        key="status-error"
-                        className="wachi-stage__add-status wachi-stage__add-status--error"
+                        {activePiece.colors.map((color) => {
+                          const isSelected = activeColor?.id === color.id;
+                          return (
+                            <button
+                              key={color.id}
+                              type="button"
+                              role="radio"
+                              aria-checked={isSelected}
+                              aria-label={color.label}
+                              title={color.label}
+                              className={`wachi-stage__color-swatch${isSelected ? ' wachi-stage__color-swatch--selected' : ''}`}
+                              style={{ backgroundColor: color.swatch }}
+                              onClick={() => {
+                                setSelectedColorId(color.id);
+                                setPerspectiveIndex((prev) =>
+                                  Math.min(prev, Math.max(0, color.perspectives.length - 1)),
+                                );
+                              }}
+                            />
+                          );
+                        })}
+                      </div>
+
+                      <div className="wachi-stage__color-confirm-wrap">
+                        <button
+                          type="button"
+                          className={`wachi-stage__inquire-btn wachi-stage__color-confirm${
+                            addStatus === 'added'
+                              ? ' wachi-stage__color-confirm--added'
+                              : addStatus === 'error'
+                                ? ' wachi-stage__color-confirm--error'
+                                : ''
+                          }`}
+                          aria-label={
+                            purchaseMode === 'request'
+                              ? `Solicitar ${activeDisplayTitle} ${activeColor?.label ?? ''}`.trim()
+                              : `Agregar ${activeDisplayTitle} ${activeColor?.label ?? ''} a la bolsa`.trim()
+                          }
+                          disabled={
+                            purchaseMode === 'request'
+                              ? false
+                              : addStatus === 'adding' || isCartLoading || !activeVariantId
+                          }
+                          onClick={() => {
+                            if (purchaseMode === 'request') {
+                              handleAddPieceToRequest();
+                              return;
+                            }
+                            void handleAddToCart();
+                          }}
+                        >
+                          {addStatus === 'adding'
+                            ? 'AGREGANDO...'
+                            : addStatus === 'added'
+                              ? 'AGREGADO'
+                              : addStatus === 'error'
+                                ? 'NO SE PUDO AGREGAR'
+                                : purchaseMode === 'request'
+                                  ? 'SOLICITAR'
+                                  : 'AGREGAR'}
+                        </button>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="add-trigger"
+                      className="wachi-stage__add-wrap"
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.14, ease: 'easeOut' }}
+                    >
+                      <motion.button
+                        type="button"
+                        className={`wachi-stage__add${
+                          addStatus === 'adding'
+                            ? ' wachi-stage__add--adding'
+                            : addStatus === 'added'
+                              ? ' wachi-stage__add--added'
+                              : addStatus === 'error'
+                                ? ' wachi-stage__add--error'
+                                : ''
+                        }`}
+                        aria-label={
+                          isOnAddColorMode
+                            ? `Seleccionar color de ${activeDisplayTitle}`
+                            : purchaseMode === 'request'
+                              ? hasColors && activeColor
+                                ? `Solicitar ${activeDisplayTitle} ${activeColor.label}`
+                                : `Solicitar ${activeDisplayTitle}`
+                              : addStatus === 'added'
+                                ? `${activeDisplayTitle} agregado a la bolsa`
+                                : hasColors && activeColor
+                                  ? `Agregar ${activeDisplayTitle} ${activeColor.label} a la bolsa`
+                                  : `Agregar ${activeDisplayTitle}`
+                        }
+                        disabled={
+                          isOnAddColorMode || purchaseMode === 'request'
+                            ? false
+                            : addStatus === 'adding' || isCartLoading || !activeVariantId
+                        }
+                        onClick={() => {
+                          if (isOnAddColorMode) {
+                            setIsColorPickerOpen(true);
+                            return;
+                          }
+                          if (purchaseMode === 'request') {
+                            handleAddPieceToRequest();
+                            return;
+                          }
+                          void handleAddToCart();
+                        }}
                         initial={{ opacity: 0, y: 4 }}
-                        animate={{ opacity: 1, y: 0 }}
+                        animate={
+                          addStatus === 'added' && !shouldReduceMotion
+                            ? { opacity: 1, y: 0, scale: [1, 1.12, 1] }
+                            : { opacity: 1, y: 0, scale: 1 }
+                        }
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
+                        transition={
+                          addStatus === 'added'
+                            ? { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+                            : { delay: 0.18, duration: 0.2 }
+                        }
                       >
-                        No se pudo agregar
-                      </motion.span>
-                    ) : null}
-                  </AnimatePresence>
-                </div>
+                        <AnimatePresence mode="wait" initial={false}>
+                          {addStatus === 'adding' ? (
+                            <motion.span
+                              key="adding"
+                              className="wachi-stage__add-glyph"
+                              initial={{ opacity: 0, scale: 0.75 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.75 }}
+                              transition={{ duration: 0.15 }}
+                            >
+                              <Loader2 size={18} strokeWidth={1.6} className="wachi-stage__add-spinner" />
+                            </motion.span>
+                          ) : addStatus === 'added' ? (
+                            <motion.span
+                              key="added"
+                              className="wachi-stage__add-glyph"
+                              initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.55 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.7 }}
+                              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                            >
+                              <Check size={18} strokeWidth={2} />
+                            </motion.span>
+                          ) : (
+                            <motion.span
+                              key="idle"
+                              className="wachi-stage__add-glyph"
+                              initial={{ opacity: 0, scale: 0.8 }}
+                              animate={{ opacity: 1, scale: 1 }}
+                              exit={{ opacity: 0, scale: 0.8 }}
+                              transition={{ duration: 0.15 }}
+                            >
+                              <Plus size={20} strokeWidth={1.5} />
+                            </motion.span>
+                          )}
+                        </AnimatePresence>
+                      </motion.button>
+
+                      <AnimatePresence>
+                        {addStatus === 'added' ? (
+                          <motion.span
+                            key="status-added"
+                            className="wachi-stage__add-status"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0, y: -2 }}
+                            transition={{ duration: 0.2 }}
+                          >
+                            Agregado
+                          </motion.span>
+                        ) : addStatus === 'error' ? (
+                          <motion.span
+                            key="status-error"
+                            className="wachi-stage__add-status wachi-stage__add-status--error"
+                            initial={{ opacity: 0, y: 4 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            exit={{ opacity: 0 }}
+                            transition={{ duration: 0.2 }}
+                          >
+                            No se pudo agregar
+                          </motion.span>
+                        ) : null}
+                      </AnimatePresence>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <span className="sr-only" aria-live="polite">
                   {liveAnnouncement}

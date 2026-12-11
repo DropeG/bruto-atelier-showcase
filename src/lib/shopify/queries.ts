@@ -63,7 +63,18 @@ const PRODUCT_FIELDS = `
     }
     featuredImage { ${IMAGE_FIELDS} }
     images(first: 20) { edges { node { ${IMAGE_FIELDS} } } }
-    options { id name values }
+    options {
+      id
+      name
+      values
+      optionValues {
+        id
+        name
+        swatch {
+          color
+        }
+      }
+    }
     variants(first: 50) {
       edges {
         node {
@@ -192,6 +203,16 @@ export const CART_DISCOUNT_CODES_UPDATE_MUTATION = `
   ${CART_FIELDS}
   mutation CartDiscountCodesUpdate($cartId: ID!, $discountCodes: [String!]!) {
     cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $discountCodes) {
+      cart { ...CartFields }
+      ${MUTATION_FEEDBACK_FIELDS}
+    }
+  }
+`;
+
+export const CART_BUYER_IDENTITY_UPDATE_MUTATION = `
+  ${CART_FIELDS}
+  mutation CartBuyerIdentityUpdate($cartId: ID!, $buyerIdentity: CartBuyerIdentityInput!) {
+    cartBuyerIdentityUpdate(cartId: $cartId, buyerIdentity: $buyerIdentity) {
       cart { ...CartFields }
       ${MUTATION_FEEDBACK_FIELDS}
     }

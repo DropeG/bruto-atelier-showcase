@@ -308,4 +308,233 @@ describe('mapShopifyProductsToPieces & CUORO dynamic Shopify loading', () => {
     ]);
     expect(negro.specs?.find((s) => s.label === 'PIEDRA')?.value).toContain('negra');
   });
+
+  it('maps 4 CUORO color variants with curated/native/base swatches, contiguous gallery blocks, and fallback perspectives', () => {
+    const cuoroProduct: ShopifyProduct = {
+      ...makeShopifyProduct({
+        handle: 'tabaquera',
+        title: 'Tabaquera',
+        images: {
+          edges: [
+            // Block 1: Rojo chilli (no altText, generic camera filenames)
+            { node: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0001.jpg?v=1', altText: null, width: 1200, height: 1200 } },
+            { node: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0002.jpg?v=1', altText: null, width: 1200, height: 1200 } },
+            // Block 2: Verde agreste
+            { node: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0003.jpg?v=1', altText: null, width: 1200, height: 1200 } },
+            { node: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0004.jpg?v=1', altText: null, width: 1200, height: 1200 } },
+            // Block 3: Azul rey
+            { node: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0005.jpg?v=1', altText: null, width: 1200, height: 1200 } },
+            { node: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0006.jpg?v=1', altText: null, width: 1200, height: 1200 } },
+          ],
+        },
+        variants: {
+          edges: [
+            {
+              node: {
+                id: 'gid://shopify/ProductVariant/tab-rojo',
+                title: 'Rojo chilli',
+                availableForSale: true,
+                price: { amount: '129000', currencyCode: 'CLP' },
+                selectedOptions: [{ name: 'Color', value: 'Rojo chilli' }],
+                image: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0001.jpg?v=1', altText: null, width: 1200, height: 1200 },
+              },
+            },
+            {
+              node: {
+                id: 'gid://shopify/ProductVariant/tab-verde',
+                title: 'Verde agreste',
+                availableForSale: true,
+                price: { amount: '129000', currencyCode: 'CLP' },
+                selectedOptions: [{ name: 'Color', value: 'Verde agreste' }],
+                image: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0003.jpg?v=1', altText: null, width: 1200, height: 1200 },
+              },
+            },
+            {
+              node: {
+                id: 'gid://shopify/ProductVariant/tab-azul',
+                title: 'Azul rey',
+                availableForSale: true,
+                price: { amount: '129000', currencyCode: 'CLP' },
+                selectedOptions: [{ name: 'Color', value: 'Azul rey' }],
+                image: { url: 'https://cdn.shopify.com/s/files/1/files/IMG_0005.jpg?v=1', altText: null, width: 1200, height: 1200 },
+              },
+            },
+            {
+              node: {
+                id: 'gid://shopify/ProductVariant/tab-naranjo',
+                title: 'Naranjo Hermes',
+                availableForSale: true,
+                price: { amount: '129000', currencyCode: 'CLP' },
+                selectedOptions: [{ name: 'Color', value: 'Naranjo Hermes' }],
+                image: null, // No photo uploaded yet -> falls back safely
+              },
+            },
+            {
+              node: {
+                id: 'gid://shopify/ProductVariant/tab-nuevo',
+                title: 'Burdeo editorial',
+                availableForSale: true,
+                price: { amount: '129000', currencyCode: 'CLP' },
+                selectedOptions: [{ name: 'Color', value: 'Burdeo editorial' }],
+                image: null,
+              },
+            },
+          ],
+        },
+      }),
+      options: [
+        {
+          id: 'opt-color',
+          name: 'Color',
+          values: ['Rojo chilli', 'Verde agreste', 'Azul rey', 'Naranjo Hermes', 'Burdeo editorial'],
+          optionValues: [
+            { id: 'ov-1', name: 'Rojo chilli', swatch: { color: '#C41E3A' } }, // Native Shopify swatch wins
+            { id: 'ov-2', name: 'Verde agreste', swatch: null },
+            { id: 'ov-3', name: 'Azul rey', swatch: null },
+            { id: 'ov-4', name: 'Naranjo Hermes', swatch: null },
+            { id: 'ov-5', name: 'Burdeo editorial', swatch: null }, // Resolves via base word "burdeo"
+          ],
+        },
+      ],
+    };
+
+    const mapped = mapShopifyProductsToPieces([cuoroProduct], FALLBACK_CUORO_PIECES);
+    expect(mapped).toHaveLength(1);
+    const colors = mapped[0].colors!;
+    expect(colors).toHaveLength(5);
+
+    expect(colors[0].swatch).toBe('#C41E3A');
+    expect(colors[0].perspectives.map((p) => p.src)).toEqual([
+      'https://cdn.shopify.com/s/files/1/files/IMG_0001.jpg?v=1',
+      'https://cdn.shopify.com/s/files/1/files/IMG_0002.jpg?v=1',
+    ]);
+
+    expect(colors[1].swatch).toBe('#2F5233');
+    expect(colors[1].perspectives.map((p) => p.src)).toEqual([
+      'https://cdn.shopify.com/s/files/1/files/IMG_0003.jpg?v=1',
+      'https://cdn.shopify.com/s/files/1/files/IMG_0004.jpg?v=1',
+    ]);
+
+    expect(colors[2].swatch).toBe('#1B3B8C');
+    expect(colors[2].perspectives.map((p) => p.src)).toEqual([
+      'https://cdn.shopify.com/s/files/1/files/IMG_0005.jpg?v=1',
+      'https://cdn.shopify.com/s/files/1/files/IMG_0006.jpg?v=1',
+    ]);
+
+    expect(colors[3].swatch).toBe('#D9621B');
+    expect(colors[3].perspectives.length).toBeGreaterThan(0);
+
+    expect(colors[4].swatch).toBe('#6E1F2A');
+  });
+
+  it('CUORO on-add color picker: hides swatches initially, opens on +, preserves perspective when switching color, adds selected variant on AGREGAR, and closes on Escape', async () => {
+    const cuoroLiveProduct: ShopifyProduct = makeShopifyProduct({
+      handle: 'tabaquera',
+      title: 'Tabaquera',
+      images: {
+        edges: [
+          { node: { url: 'https://cdn.shopify.com/s/files/1/files/tab-rojo-1.jpg?v=1', altText: 'Tabaquera Rojo chilli 1', width: 1200, height: 1200 } },
+          { node: { url: 'https://cdn.shopify.com/s/files/1/files/tab-rojo-2.jpg?v=1', altText: 'Tabaquera Rojo chilli 2', width: 1200, height: 1200 } },
+          { node: { url: 'https://cdn.shopify.com/s/files/1/files/tab-verde-1.jpg?v=1', altText: 'Tabaquera Verde agreste 1', width: 1200, height: 1200 } },
+          { node: { url: 'https://cdn.shopify.com/s/files/1/files/tab-verde-2.jpg?v=1', altText: 'Tabaquera Verde agreste 2', width: 1200, height: 1200 } },
+        ],
+      },
+      variants: {
+        edges: [
+          {
+            node: {
+              id: 'gid://shopify/ProductVariant/tab-rojo',
+              title: 'Rojo chilli',
+              availableForSale: true,
+              price: { amount: '129000', currencyCode: 'CLP' },
+              selectedOptions: [{ name: 'Color', value: 'Rojo chilli' }],
+              image: { url: 'https://cdn.shopify.com/s/files/1/files/tab-rojo-1.jpg?v=1', altText: null, width: 1200, height: 1200 },
+            },
+          },
+          {
+            node: {
+              id: 'gid://shopify/ProductVariant/tab-verde',
+              title: 'Verde agreste',
+              availableForSale: true,
+              price: { amount: '129000', currencyCode: 'CLP' },
+              selectedOptions: [{ name: 'Color', value: 'Verde agreste' }],
+              image: { url: 'https://cdn.shopify.com/s/files/1/files/tab-verde-1.jpg?v=1', altText: null, width: 1200, height: 1200 },
+            },
+          },
+          {
+            node: {
+              id: 'gid://shopify/ProductVariant/tab-azul',
+              title: 'Azul rey',
+              availableForSale: true,
+              price: { amount: '129000', currencyCode: 'CLP' },
+              selectedOptions: [{ name: 'Color', value: 'Azul rey' }],
+              image: null,
+            },
+          },
+          {
+            node: {
+              id: 'gid://shopify/ProductVariant/tab-naranjo',
+              title: 'Naranjo Hermes',
+              availableForSale: true,
+              price: { amount: '129000', currencyCode: 'CLP' },
+              selectedOptions: [{ name: 'Color', value: 'Naranjo Hermes' }],
+              image: null,
+            },
+          },
+        ],
+      },
+    });
+
+    vi.spyOn(shopifyClient, 'isShopifyConfigured').mockReturnValue(true);
+    vi.spyOn(shopifyClient, 'getShopifyCollectionByHandle').mockResolvedValue({
+      collection: { id: 'col-cuoro', handle: 'cuoro', title: 'CUORO', description: '' },
+      products: [cuoroLiveProduct],
+      isLive: true,
+    });
+
+    render(
+      <MemoryRouter>
+        <AccessoriesCollection />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: 'Ver Tabaquera' })).toBeTruthy();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ver Tabaquera' }));
+
+    // Swatches are hidden initially in CUORO on-add mode
+    expect(screen.queryByRole('radiogroup', { name: /color/i })).toBeNull();
+
+    // Advance to perspective 2 before opening color selector
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente perspectiva' }));
+    expect(screen.getByAltText('Tabaquera Rojo chilli 2').getAttribute('aria-hidden')).toBe('false');
+
+    // Click + to open color selector
+    fireEvent.click(screen.getByRole('button', { name: 'Seleccionar color de Tabaquera' }));
+    expect(screen.getByText('Color:')).toBeTruthy();
+    expect(await screen.findByRole('radiogroup', { name: 'Seleccionar color' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Rojo chilli' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Verde agreste' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Azul rey' })).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Naranjo Hermes' })).toBeTruthy();
+
+    // Clicking a color switches image in the SAME perspective (perspective 2) without adding to cart
+    fireEvent.click(screen.getByRole('radio', { name: 'Verde agreste' }));
+    expect(screen.getByAltText('Tabaquera Verde agreste 2').getAttribute('aria-hidden')).toBe('false');
+    expect(addToCartMock).not.toHaveBeenCalled();
+
+    // Clicking AGREGAR adds the Verde agreste variant to Shopify cart
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar Tabaquera Verde agreste a la bolsa' }));
+    expect(addToCartMock).toHaveBeenCalledWith('gid://shopify/ProductVariant/tab-verde', 1);
+    await screen.findByText('AGREGADO');
+
+    // Escape closes the color selector without leaving the piece stage
+    fireEvent.keyDown(window, { key: 'Escape' });
+    await waitFor(() => {
+      expect(screen.queryByRole('radiogroup', { name: 'Seleccionar color' })).toBeNull();
+    });
+    expect(screen.getByRole('button', { name: 'Seleccionar color de Tabaquera' })).toBeTruthy();
+  });
 });

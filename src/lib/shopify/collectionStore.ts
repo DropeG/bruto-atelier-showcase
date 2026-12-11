@@ -142,6 +142,14 @@ export function extractUniqueProductImages(product: ShopifyProduct): ShopifyImag
 }
 
 const COLOR_SWATCH_MAP: Record<string, string> = {
+  // Curated CUORO palette
+  'rojo chilli': '#B22222',
+  'rojo chili': '#B22222',
+  'verde agreste': '#2F5233',
+  'azul rey': '#1B3B8C',
+  'naranjo hermes': '#D9621B',
+  'naranja hermes': '#D9621B',
+  // Base colors & common future tones
   blanco: '#ffffff',
   blanca: '#ffffff',
   white: '#ffffff',
@@ -153,19 +161,31 @@ const COLOR_SWATCH_MAP: Record<string, string> = {
   oro: '#c9a96e',
   dorado: '#c9a96e',
   gold: '#c9a96e',
-  verde: '#1f5e3b',
-  green: '#1f5e3b',
-  azul: '#1d4d8f',
-  blue: '#1d4d8f',
+  verde: '#2F5233',
+  green: '#2F5233',
+  azul: '#1B3B8C',
+  blue: '#1B3B8C',
+  naranjo: '#D9621B',
+  naranja: '#D9621B',
+  orange: '#D9621B',
   cafe: '#7a5230',
+  marron: '#6B4423',
+  camel: '#C19A6B',
   conac: '#b87643',
   cognac: '#b87643',
-  rojo: '#8f2424',
-  red: '#8f2424',
+  terracota: '#B85D3B',
+  rojo: '#B22222',
+  red: '#B22222',
+  burdeo: '#6E1F2A',
   gris: '#8c8a85',
   gray: '#8c8a85',
   beige: '#d8cfc0',
   arena: '#d8cfc0',
+  crema: '#EFECE6',
+  oliva: '#556B2F',
+  celeste: '#6CA6CD',
+  mostaza: '#C89B2B',
+  rosa: '#D4A5A5',
 };
 
 function normalizeToken(value: string): string {
@@ -173,31 +193,90 @@ function normalizeToken(value: string): string {
     .trim()
     .toLowerCase()
     .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '');
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/\s+/g, ' ');
 }
 
-function colorTokenStem(label: string): string {
-  const normalized = normalizeToken(label);
+function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function colorWordStem(word: string): string {
+  const normalized = normalizeToken(word);
   if (normalized.length >= 4 && (normalized.endsWith('o') || normalized.endsWith('a'))) {
     return normalized.slice(0, -1);
   }
   return normalized;
 }
 
-function imageMatchesColorStem(img: ShopifyImage, stem: string): boolean {
-  if (!stem || stem.length < 3) return false;
+function extractColorWords(label: string): string[] {
+  return normalizeToken(label)
+    .split(/[^a-z0-9]+/)
+    .filter((word) => word.length >= 3);
+}
+
+function imageMatchesColorTokens(
+  img: ShopifyImage,
+  fullPhraseWords: readonly string[],
+  distinctiveStems: readonly string[],
+): boolean {
   const altNorm = normalizeToken(img.altText ?? '');
   const pathNorm = normalizeToken(img.url.split('?')[0].split('/').pop() ?? '');
   // Avoid matching generic "-fondo-blanco" filename suffixes as color "blanco"
   const cleanedPath = pathNorm.replace(/fondo[-_]?blanco/g, '');
-  const pattern = new RegExp(`(?:^|[^a-z])${stem}[oa]?(?:[^a-z]|$)`, 'i');
-  return pattern.test(altNorm) || pattern.test(cleanedPath);
+
+  if (fullPhraseWords.length >= 2) {
+    const phrasePattern = new RegExp(
+      `(?:^|[^a-z0-9])${fullPhraseWords.map(escapeRegExp).join('[-_\\s]+')}(?:[^a-z0-9]|$)`,
+      'i',
+    );
+    if (phrasePattern.test(altNorm) || phrasePattern.test(cleanedPath)) {
+      return true;
+    }
+  }
+
+  for (const stem of distinctiveStems) {
+    if (!stem || stem.length < 3) continue;
+    const pattern = new RegExp(`(?:^|[^a-z0-9])${escapeRegExp(stem)}[oa]?(?:[^a-z0-9]|$)`, 'i');
+    if (pattern.test(altNorm) || pattern.test(cleanedPath)) {
+      return true;
+    }
+  }
+
+  return false;
 }
 
-function resolveColorSwatch(label: string, fallbackColor?: CollectionColorOption): string {
-  if (fallbackColor?.swatch) return fallbackColor.swatch;
+function extractShopifySwatchMap(product: ShopifyProduct): Map<string, string> {
+  const swatches = new Map<string, string>();
+  for (const option of product.options ?? []) {
+    const optionName = normalizeToken(option.name);
+    if (optionName !== 'color' && optionName !== 'colour') continue;
+    for (const optionValue of option.optionValues ?? []) {
+      const hex = optionValue.swatch?.color?.trim();
+      if (optionValue.name && hex && /^#(?:[0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(hex)) {
+        swatches.set(normalizeToken(optionValue.name), hex);
+      }
+    }
+  }
+  return swatches;
+}
+
+function resolveColorSwatch(
+  label: string,
+  shopifySwatch?: string,
+  fallbackColor?: CollectionColorOption,
+): string {
+  if (shopifySwatch) return shopifySwatch;
   const norm = normalizeToken(label);
-  return COLOR_SWATCH_MAP[norm] ?? '#d8d5cf';
+  if (COLOR_SWATCH_MAP[norm]) return COLOR_SWATCH_MAP[norm];
+  if (fallbackColor?.swatch) return fallbackColor.swatch;
+
+  // Base-keyword fallback for future compound colors (e.g., "Verde oliva", "Azul petróleo")
+  for (const word of extractColorWords(label)) {
+    if (COLOR_SWATCH_MAP[word]) return COLOR_SWATCH_MAP[word];
+  }
+
+  return '#d8d5cf';
 }
 
 function buildColorOptions(
@@ -238,11 +317,54 @@ function buildColorOptions(
     return undefined;
   }
 
+  const shopifySwatches = extractShopifySwatchMap(product);
   const imageByUrl = new Map(shopifyImages.map((img) => [img.url, img]));
+  const imageIndexByUrl = new Map(shopifyImages.map((img, idx) => [img.url, idx]));
   const allVariantImageUrls = new Set(
     colorEntries.map((entry) => entry.imageUrl).filter((url): url is string => Boolean(url)),
   );
-  const allStems = colorEntries.map((entry) => colorTokenStem(entry.label));
+
+  // Precompute word tokens and distinctive stems (words not shared by other colors)
+  const entryWords = colorEntries.map((entry) => extractColorWords(entry.label));
+  const entryStems = entryWords.map((words) => words.map(colorWordStem));
+  const stemFrequency = new Map<string, number>();
+  for (const stems of entryStems) {
+    for (const stem of new Set(stems)) {
+      stemFrequency.set(stem, (stemFrequency.get(stem) ?? 0) + 1);
+    }
+  }
+  const distinctiveStemsByEntry = entryStems.map((stems) =>
+    stems.filter((stem) => (stemFrequency.get(stem) ?? 0) === 1),
+  );
+
+  // Detect contiguous gallery blocks when variant hero images are spaced apart in Shopify Media
+  const heroPositions = colorEntries
+    .map((entry, entryIdx) => ({
+      entryIdx,
+      imgIdx: entry.imageUrl ? imageIndexByUrl.get(entry.imageUrl) : undefined,
+    }))
+    .filter((item): item is { entryIdx: number; imgIdx: number } => item.imgIdx !== undefined)
+    .sort((a, b) => a.imgIdx - b.imgIdx);
+
+  const hasSpacedHeroBlocks =
+    heroPositions.length >= 2 &&
+    heroPositions.some(
+      (hero, idx) => idx + 1 < heroPositions.length && heroPositions[idx + 1].imgIdx - hero.imgIdx > 1,
+    );
+
+  const resolveBlockOwnerForImageIndex = (imgIdx: number): number | null => {
+    if (!hasSpacedHeroBlocks) return null;
+    let owner: number | null = null;
+    for (const hero of heroPositions) {
+      if (hero.imgIdx <= imgIdx) {
+        owner = hero.entryIdx;
+      } else {
+        break;
+      }
+    }
+    return owner;
+  };
+
   const perspectiveClassName = fallback?.perspectives[0]?.className;
 
   const toPerspective = (img: ShopifyImage, idx: number, colorLabel: string): CollectionPerspective => ({
@@ -255,8 +377,6 @@ function buildColorOptions(
 
   return colorEntries.map((entry, entryIdx) => {
     const entryNorm = normalizeToken(entry.label);
-    const stem = allStems[entryIdx];
-    const otherStems = allStems.filter((_, idx) => idx !== entryIdx);
     const fallbackColor = fallback?.colors?.find(
       (fc) =>
         normalizeToken(fc.label) === entryNorm ||
@@ -279,21 +399,36 @@ function buildColorOptions(
       seenUrls.add(heroImg.url);
     }
 
-    for (const img of shopifyImages) {
+    for (let imgIdx = 0; imgIdx < shopifyImages.length; imgIdx += 1) {
+      const img = shopifyImages[imgIdx];
       if (seenUrls.has(img.url)) continue;
       // Skip images explicitly bound as another variant's hero image
       if (allVariantImageUrls.has(img.url) && img.url !== entry.imageUrl) continue;
 
-      const matchesSelf = imageMatchesColorStem(img, stem);
-      const matchesOther = otherStems.some((otherStem) => imageMatchesColorStem(img, otherStem));
+      const matchesSelf = imageMatchesColorTokens(
+        img,
+        entryWords[entryIdx],
+        distinctiveStemsByEntry[entryIdx],
+      );
+      const matchesOther = colorEntries.some(
+        (_, otherIdx) =>
+          otherIdx !== entryIdx &&
+          imageMatchesColorTokens(img, entryWords[otherIdx], distinctiveStemsByEntry[otherIdx]),
+      );
 
       if (matchesSelf && !matchesOther) {
         matchedImages.push(img);
         seenUrls.add(img.url);
-      } else if (entryIdx === 0 && !matchesOther) {
-        // Assign neutral/untagged perspectives to the primary color so no uploaded photo is dropped
-        matchedImages.push(img);
-        seenUrls.add(img.url);
+      } else if (!matchesOther) {
+        const blockOwner = resolveBlockOwnerForImageIndex(imgIdx);
+        if (blockOwner === entryIdx) {
+          matchedImages.push(img);
+          seenUrls.add(img.url);
+        } else if (blockOwner === null && entryIdx === 0) {
+          // Assign neutral/untagged perspectives to the primary color when heroes are not block-spaced
+          matchedImages.push(img);
+          seenUrls.add(img.url);
+        }
       }
     }
 
@@ -306,7 +441,7 @@ function buildColorOptions(
     return {
       id: entryNorm.replace(/\s+/g, '-'),
       label: entry.label,
-      swatch: resolveColorSwatch(entry.label, fallbackColor),
+      swatch: resolveColorSwatch(entry.label, shopifySwatches.get(entryNorm), fallbackColor),
       variantTitle: entry.variantTitle,
       ...(fallbackColor?.specs ? { specs: fallbackColor.specs } : {}),
       perspectives,

@@ -16,10 +16,19 @@ export interface ShopifyPriceRange {
   maxVariantPrice: ShopifyMoney;
 }
 
+export interface ShopifyProductOptionValue {
+  id?: string;
+  name: string;
+  swatch?: {
+    color?: string | null;
+  } | null;
+}
+
 export interface ShopifyProductOption {
   id: string;
   name: string;
   values: string[];
+  optionValues?: ShopifyProductOptionValue[];
 }
 
 export interface ShopifyProductVariant {

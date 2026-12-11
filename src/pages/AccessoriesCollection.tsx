@@ -1,5 +1,100 @@
-import CollectionShowcase, { type CollectionPiece } from '@/components/CollectionShowcase';
+import CollectionShowcase, {
+  type CollectionColorOption,
+  type CollectionPerspective,
+  type CollectionPiece,
+} from '@/components/CollectionShowcase';
 import { useShopifyCollection } from '@/hooks/useShopifyCollection';
+
+const CUORO_BASE_COLORS = [
+  { id: 'rojo-chilli', label: 'Rojo chilli', swatch: '#B22222' },
+  { id: 'verde-agreste', label: 'Verde agreste', swatch: '#2F5233' },
+  { id: 'azul-rey', label: 'Azul rey', swatch: '#1B3B8C' },
+  { id: 'naranjo-hermes', label: 'Naranjo Hermes', swatch: '#D9621B' },
+] as const;
+
+function buildCuoroFallbackColors(
+  perspectives: readonly CollectionPerspective[],
+): readonly CollectionColorOption[] {
+  return CUORO_BASE_COLORS.map((color) => ({
+    id: color.id,
+    label: color.label,
+    swatch: color.swatch,
+    variantTitle: color.label,
+    perspectives,
+  }));
+}
+
+const TABAQUERA_PERSPECTIVES: readonly CollectionPerspective[] = [
+  {
+    src: '/images/shopify-demo/accesorios/tabaquera-fondo-blanco.webp',
+    alt: 'Tabaquera CUORO — Cuero azul granulado',
+    width: 1326,
+    height: 1187,
+    className: 'accessories-stage__img--tabaquera',
+  },
+  {
+    src: '/images/shopify-demo/accesorios/tabaquera-perspectiva-2.webp',
+    alt: 'Tabaquera CUORO — Perspectiva diagonal 3/4',
+    width: 1326,
+    height: 1187,
+    className: 'accessories-stage__img--tabaquera',
+  },
+  {
+    src: '/images/shopify-demo/accesorios/tabaquera-perspectiva-3.webp',
+    alt: 'Tabaquera CUORO — Vista semi-abierta interior',
+    width: 1326,
+    height: 1187,
+    className: 'accessories-stage__img--tabaquera',
+  },
+];
+
+const SLEEVE_PERSPECTIVES: readonly CollectionPerspective[] = [
+  {
+    src: '/images/shopify-demo/accesorios/sleev-fondo-blanco.webp',
+    alt: 'Sleeve CUORO — Funda de cuero coñac',
+    width: 1668,
+    height: 943,
+    className: 'accessories-stage__img--sleeve',
+  },
+  {
+    src: '/images/shopify-demo/accesorios/sleev-perspectiva-2.webp',
+    alt: 'Sleeve CUORO — Perspectiva vertical 3/4 cerrada',
+    width: 1326,
+    height: 1187,
+    className: 'accessories-stage__img--sleeve',
+  },
+  {
+    src: '/images/shopify-demo/accesorios/sleev-perspectiva-3.webp',
+    alt: 'Sleeve CUORO — Vista con solapa abierta',
+    width: 1326,
+    height: 1187,
+    className: 'accessories-stage__img--sleeve',
+  },
+];
+
+const TARJETERO_PERSPECTIVES: readonly CollectionPerspective[] = [
+  {
+    src: '/images/shopify-demo/accesorios/tarjetero-fondo-blanco.webp',
+    alt: 'Tarjetero CUORO — Cuero verde granulado',
+    width: 1290,
+    height: 1219,
+    className: 'accessories-stage__img--tarjetero',
+  },
+  {
+    src: '/images/shopify-demo/accesorios/tarjetero-perspectiva-2.webp',
+    alt: 'Tarjetero CUORO — Perspectiva vertical 3/4',
+    width: 1290,
+    height: 1219,
+    className: 'accessories-stage__img--tarjetero',
+  },
+  {
+    src: '/images/shopify-demo/accesorios/tarjetero-perspectiva-3.webp',
+    alt: 'Tarjetero CUORO — Vista con tarjetas en las ranuras',
+    width: 1290,
+    height: 1219,
+    className: 'accessories-stage__img--tarjetero',
+  },
+];
 
 export const FALLBACK_CUORO_PIECES: readonly CollectionPiece[] = [
   {
@@ -11,29 +106,8 @@ export const FALLBACK_CUORO_PIECES: readonly CollectionPiece[] = [
     width: 1326,
     height: 1187,
     price: '$129.000',
-    perspectives: [
-      {
-        src: '/images/shopify-demo/accesorios/tabaquera-fondo-blanco.webp',
-        alt: 'Tabaquera CUORO — Cuero azul granulado',
-        width: 1326,
-        height: 1187,
-        className: 'accessories-stage__img--tabaquera',
-      },
-      {
-        src: '/images/shopify-demo/accesorios/tabaquera-perspectiva-2.webp',
-        alt: 'Tabaquera CUORO — Perspectiva diagonal 3/4',
-        width: 1326,
-        height: 1187,
-        className: 'accessories-stage__img--tabaquera',
-      },
-      {
-        src: '/images/shopify-demo/accesorios/tabaquera-perspectiva-3.webp',
-        alt: 'Tabaquera CUORO — Vista semi-abierta interior',
-        width: 1326,
-        height: 1187,
-        className: 'accessories-stage__img--tabaquera',
-      },
-    ],
+    perspectives: TABAQUERA_PERSPECTIVES,
+    colors: buildCuoroFallbackColors(TABAQUERA_PERSPECTIVES),
   },
   {
     id: 'sleeve',
@@ -44,29 +118,8 @@ export const FALLBACK_CUORO_PIECES: readonly CollectionPiece[] = [
     width: 1668,
     height: 943,
     price: '$149.000',
-    perspectives: [
-      {
-        src: '/images/shopify-demo/accesorios/sleev-fondo-blanco.webp',
-        alt: 'Sleeve CUORO — Funda de cuero coñac',
-        width: 1668,
-        height: 943,
-        className: 'accessories-stage__img--sleeve',
-      },
-      {
-        src: '/images/shopify-demo/accesorios/sleev-perspectiva-2.webp',
-        alt: 'Sleeve CUORO — Perspectiva vertical 3/4 cerrada',
-        width: 1326,
-        height: 1187,
-        className: 'accessories-stage__img--sleeve',
-      },
-      {
-        src: '/images/shopify-demo/accesorios/sleev-perspectiva-3.webp',
-        alt: 'Sleeve CUORO — Vista con solapa abierta',
-        width: 1326,
-        height: 1187,
-        className: 'accessories-stage__img--sleeve',
-      },
-    ],
+    perspectives: SLEEVE_PERSPECTIVES,
+    colors: buildCuoroFallbackColors(SLEEVE_PERSPECTIVES),
   },
   {
     id: 'tarjetero',
@@ -77,29 +130,8 @@ export const FALLBACK_CUORO_PIECES: readonly CollectionPiece[] = [
     width: 1290,
     height: 1219,
     price: '$89.000',
-    perspectives: [
-      {
-        src: '/images/shopify-demo/accesorios/tarjetero-fondo-blanco.webp',
-        alt: 'Tarjetero CUORO — Cuero verde granulado',
-        width: 1290,
-        height: 1219,
-        className: 'accessories-stage__img--tarjetero',
-      },
-      {
-        src: '/images/shopify-demo/accesorios/tarjetero-perspectiva-2.webp',
-        alt: 'Tarjetero CUORO — Perspectiva vertical 3/4',
-        width: 1290,
-        height: 1219,
-        className: 'accessories-stage__img--tarjetero',
-      },
-      {
-        src: '/images/shopify-demo/accesorios/tarjetero-perspectiva-3.webp',
-        alt: 'Tarjetero CUORO — Vista con tarjetas en las ranuras',
-        width: 1290,
-        height: 1219,
-        className: 'accessories-stage__img--tarjetero',
-      },
-    ],
+    perspectives: TARJETERO_PERSPECTIVES,
+    colors: buildCuoroFallbackColors(TARJETERO_PERSPECTIVES),
   },
 ];
 
@@ -115,6 +147,7 @@ const AccessoriesCollection = () => {
       className="accessories-collection"
       pieces={pieces}
       isLoading={isLoading}
+      colorPickerMode="on-add"
     />
   );
 };
