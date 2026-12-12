@@ -1,6 +1,7 @@
 interface CachedToken {
   token: string;
   expiresAt: number;
+  grantedScopes?: string;
 }
 
 const tokenCache = new Map<string, CachedToken>();
@@ -27,7 +28,16 @@ export async function resolveShopifyAdminToken(
   env: Record<string, string | undefined> = process.env,
   fetchImpl: typeof fetch = fetch,
   options?: { forceRefresh?: boolean },
-): Promise<{ ok: true; token: string } | { ok: false; error: string }> {
+): Promise<
+  | {
+      ok: true;
+      token: string;
+      source: 'client_credentials' | 'static_token';
+      grantedScopes?: string;
+      fallbackReason?: string;
+    }
+  | { ok: false; error: string }
+> {
   const domain = getShopifyStoreDomain(env);
   const clientId = (env.SHOPIFY_CLIENT_ID || '').trim();
   const clientSecret = (env.SHOPIFY_CLIENT_SECRET || '').trim();
@@ -37,7 +47,12 @@ export async function resolveShopifyAdminToken(
     const cacheKey = `${domain}:${clientId}`;
     const cached = tokenCache.get(cacheKey);
     if (!options?.forceRefresh && cached && Date.now() < cached.expiresAt - REFRESH_BUFFER_MS) {
-      return { ok: true, token: cached.token };
+      return {
+        ok: true,
+        token: cached.token,
+        source: 'client_credentials',
+        grantedScopes: cached.grantedScopes,
+      };
     }
 
     try {
@@ -57,6 +72,7 @@ export async function resolveShopifyAdminToken(
       const data = (await response.json().catch(() => null)) as {
         access_token?: string;
         expires_in?: number;
+        scope?: string;
         error?: string;
         error_description?: string;
       } | null;
@@ -66,34 +82,43 @@ export async function resolveShopifyAdminToken(
         tokenCache.set(cacheKey, {
           token: data.access_token,
           expiresAt: Date.now() + expiresInSec * 1000,
+          grantedScopes: data.scope,
         });
-        return { ok: true, token: data.access_token };
+        return {
+          ok: true,
+          token: data.access_token,
+          source: 'client_credentials',
+          grantedScopes: data.scope,
+        };
       }
 
+      const oauthError =
+        data?.error_description ||
+        data?.error ||
+        `No se pudo obtener token de Shopify Admin (${response.status}).`;
+
       if (staticToken) {
-        return { ok: true, token: staticToken };
+        return { ok: true, token: staticToken, source: 'static_token', fallbackReason: oauthError };
       }
 
       return {
         ok: false,
-        error:
-          data?.error_description ||
-          data?.error ||
-          `No se pudo obtener token de Shopify Admin (${response.status}).`,
+        error: oauthError,
       };
     } catch (error) {
+      const networkErr = error instanceof Error ? error.message : 'Error de red al autenticar con Shopify Admin.';
       if (staticToken) {
-        return { ok: true, token: staticToken };
+        return { ok: true, token: staticToken, source: 'static_token', fallbackReason: networkErr };
       }
       return {
         ok: false,
-        error: error instanceof Error ? error.message : 'Error de red al autenticar con Shopify Admin.',
+        error: networkErr,
       };
     }
   }
 
   if (staticToken) {
-    return { ok: true, token: staticToken };
+    return { ok: true, token: staticToken, source: 'static_token' };
   }
 
   return {

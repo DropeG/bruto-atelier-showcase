@@ -46,6 +46,10 @@ export interface WachiDraftOrderResult {
   };
   code?: string;
   error?: string;
+  detail?: string;
+  authSource?: string;
+  grantedScopes?: string;
+  fallbackReason?: string;
 }
 
 const VALID_KINDS = new Set<WachiPieceKind>(['ensemble', 'table', 'chair', 'bench', 'ring']);
@@ -315,8 +319,6 @@ export async function createWachiDraftOrder(
     };
   }
 
-  const adminToken = tokenResult.token;
-
   const payload = validation.data;
   const e164Phone = normalizePhoneForShopify(payload.customerPhone);
   const address: Record<string, string> = {
@@ -371,7 +373,28 @@ export async function createWachiDraftOrder(
   const endpoint = `https://${domain}/admin/api/${apiVersion}/graphql.json`;
 
   try {
-    let { response, json } = await callShopifyAdminDraftOrder(endpoint, adminToken, baseInput);
+    let activeTokenResult = tokenResult;
+    let { response, json } = await callShopifyAdminDraftOrder(endpoint, activeTokenResult.token, baseInput);
+
+    const isAccessDenied = (
+      res: Response,
+      body: { errors?: Array<{ message: string; extensions?: { code?: string } }> },
+    ) =>
+      res.status === 401 ||
+      (body.errors || []).some(
+        (err) =>
+          err.extensions?.code === 'ACCESS_DENIED' ||
+          err.message.toLowerCase().includes('write_draft_orders') ||
+          err.message.toLowerCase().includes('access denied'),
+      );
+
+    if (activeTokenResult.source === 'client_credentials' && isAccessDenied(response, json)) {
+      const refreshed = await resolveShopifyAdminToken(env, fetch, { forceRefresh: true });
+      if (refreshed.ok) {
+        activeTokenResult = refreshed;
+        ({ response, json } = await callShopifyAdminDraftOrder(endpoint, activeTokenResult.token, baseInput));
+      }
+    }
 
     // Retry without top-level phone or strict country field if Shopify rejects either in DraftOrderInput.
     const userErrors = json.data?.draftOrderCreate?.userErrors || [];
@@ -400,7 +423,7 @@ export async function createWachiDraftOrder(
         billingAddress: safeAddress,
       };
       delete retryInput.phone;
-      ({ response, json } = await callShopifyAdminDraftOrder(endpoint, adminToken, retryInput));
+      ({ response, json } = await callShopifyAdminDraftOrder(endpoint, activeTokenResult.token, retryInput));
     }
 
     const graphqlErrors = json.errors || [];
@@ -418,6 +441,10 @@ export async function createWachiDraftOrder(
           code: 'MISSING_SCOPE',
           error:
             'Shopify Admin requiere activar el permiso "write_draft_orders" en Configuración → Apps → Desarrollar aplicaciones.',
+          detail: graphqlErrors.map((err) => err.message).join(' '),
+          authSource: activeTokenResult.source,
+          ...(activeTokenResult.grantedScopes ? { grantedScopes: activeTokenResult.grantedScopes } : {}),
+          ...(activeTokenResult.fallbackReason ? { fallbackReason: activeTokenResult.fallbackReason } : {}),
         };
       }
       return {
